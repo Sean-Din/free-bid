@@ -229,14 +229,16 @@
   // Fill the whole bid form from Claude's full reply.
   // success = profile matched + code box found + every field filled.
   // what fillBidForm put into Bid Amount / Delivery: checked again right before Place Bid
-  let expected = { amount: null, days: null };
+  // hourly projects have no delivery time: it is neither filled in nor checked
+  let expected = { amount: null, days: null, hourly: false };
 
   async function fillBidForm(reply) {
-    expected = { amount: null, days: null };
+    expected = { amount: null, days: null, hourly: false };
     // your profiles from the B2 popup ("label: profile" per line), or the defaults
     try { const { profilesText = '' } = await chrome.storage.sync.get('profilesText'); currentProfiles = P.parseProfiles(profilesText) || P.PROFILES; }
     catch (_) { currentProfiles = P.PROFILES; }
     const r = P.parseBidResponse(reply, { hourly: projectType().hourly, profiles: currentProfiles });
+    if (r.hourly) { r.days = null; expected.hourly = true; }
     const filled = [], problems = [];
 
     if (!r.bid) problems.push('no code box');
@@ -253,7 +255,7 @@
     if (r.days != null) {
       const inp = findPeriodInput();
       if (inp) { fillInput(inp, r.days); expected.days = r.days; filled.push(['Delivery', r.days + (r.days === 1 ? ' day' : ' days')]); } else problems.push('Delivery field not found on the page.');
-    } else problems.push('No timeline in the Profile line.');
+    } else if (!r.hourly) problems.push('No timeline in the Profile line.');
 
     if (r.bid) {
       const ta = findBidTextarea();
@@ -263,8 +265,8 @@
     } else {
       copyText(reply).catch(() => {});
     }
-    // No price or deadline read from the reply = Freelancer's own suggested values would be sent: not a success.
-    const success = !!(r.profile && r.bid) && !r.rateMissing && expected.amount != null && expected.days != null;
+    // No price (or, on a fixed-price project, no deadline) read from the reply = Freelancer's own suggested values would be sent: not a success.
+    const success = !!(r.profile && r.bid) && !r.rateMissing && expected.amount != null && (r.hourly || expected.days != null);
     return { success, filled, problems, parsed: r };
   }
 
@@ -319,7 +321,8 @@
   // reset them, e.g. to its own suggested amount). Refill once; returns a problem text or ''.
   async function checkFilledValues() {
     const num = (v) => parseFloat(String(v || '').replace(/[^\d.]/g, ''));
-    const fields = [['Bid Amount', findAmountInput, expected.amount], ['Delivery', findPeriodInput, expected.days]];
+    const fields = [['Bid Amount', findAmountInput, expected.amount]];
+    if (!expected.hourly) fields.push(['Delivery', findPeriodInput, expected.days]);
     for (const [name, find, want] of fields) {
       if (want == null) return `${name} was not filled from the reply.`;
       const inp = find();

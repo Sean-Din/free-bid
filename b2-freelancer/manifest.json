@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Bid Assistant B2 (Freelancer)",
-  "version": "1.22.2",
+  "version": "1.22.3",
   "description": "Adds 'Copy project' and 'Write bid' buttons to Freelancer.com project pages. Write bid asks B1 (Claude) and fills your proposal.",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA7LT29W/zN9a+ig+//Ue7GD0l5QZuT8dt7AQjnaaFwqyKA7h/+PkeCwaBtaR/7IY/fN/TArJ7ahbE0iECwx919+O45GPUJuYegEspJogKKia0J+SeVZjeaHypQ0NCpzR7pjJ5SAAS6QFWl0sdyHW3u6axS6Dlb6B/elgvYGmuF+fyMmMkutsHRj/RiQFVUcOt3JlU8EfBv+fZIo+6XcwjIpE1Ktm+0oqXJvWL1tGGs3yUZf9CgzIFaNoNIsLq6BlYxAlMccPdqCQcvHguiuNXOKsxWdgvOvNzbhY4V2/wKZpwhUyIT/SYpUeWo95aIIol8+yHNgXga154ajc9Iued5wIDAQAB",
   "permissions": [
