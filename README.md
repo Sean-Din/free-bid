@@ -68,7 +68,7 @@ Keep a claude.ai tab open (or let B1 open one). B1 sends the message as you, in 
 Open a project page on freelancer.com and click **Write bid** (top right). A one-line alert at the top center shows progress and then the result. It hides by itself (it stays while your mouse is over it), and × closes it:
 
 - **Success:** the profile matched one of your 6 profiles *and* Claude's reply had a code box. The form is filled, and the alert shows a **Bid** button.
-  Clicking **Bid** ticks **SEALED** under Optional Upgrades and clicks **Place Bid**. Nothing else is ticked.
+  Clicking **Bid** clicks **Place Bid**. With **Tick SEALED when placing a bid** on in the B2 popup (off by default), it first ticks **SEALED** under Optional Upgrades. Nothing else is ticked.
 - **Failed:** there was no code box, or the profile didn't match. The alert lists why. Whatever could be filled is filled, but the Bid button stays grey (inactive), so you place the bid yourself.
 
 ## B1 on a VPS, B2 on your PC
@@ -111,7 +111,7 @@ Normal **Ctrl+V** still pastes instantly. Set the speed (words per minute, defau
   *Bot settings → Find new projects by → Checking on a timer* is still available as a fallback.
   Matches go onto a **stack** (saved, so a browser restart doesn't lose it). Checking continues while a bid is running, so new posts aren't missed.
   The bidder always takes the **newest** project from the top (last in, first out) and removes it from the stack. The popup shows how many are waiting.
-  For each project it opens the page, runs **Write bid**, and if that succeeds clicks **Bid**: it ticks SEALED when the project has it, otherwise it just places the bid.
+  For each project it opens the page, runs **Write bid**, and if that succeeds clicks **Bid**: it ticks SEALED when that is on in the popup and the project has it, otherwise it just places the bid.
   Each step waits a random 2–5 s (set this in *Bot settings*). Every result goes to Telegram: `✅ Bid placed …`, `🚫 Can't bid …` (no bid form: already bid, project closed, or not allowed), `⏭️ Skipped by AI …` (the BID chat chose not to bid: no code box in its reply) or `❌ Bid failed … reason`.
   The toolbar icon shows **ON** while the bot runs.
 - **Message alerts (MMS)**: new messages in your chats go to Telegram with the project title, the client's username and the message. The message itself is in `code` style, so one tap copies it.
@@ -122,7 +122,6 @@ Normal **Ctrl+V** still pastes instantly. Set the speed (words per minute, defau
 
 The code is in `relay/` once. Each person has their own process and a private folder `relay/data/<name>/` (never commit or share it):
 `port.txt`, `token.txt` (pairing code), `freelancer-token.txt`, `dashboard.json`, `search-settings.json` and `relay.log`.
-`Relay-Mauro/` and `Relay-Ricardo/` are the old copies and are no longer used.
 
 ## Project search and filters on the relay (B2 1.21.0 and later)
 
@@ -132,7 +131,7 @@ by budget, country, currency and skip words. B2 gets only the matching ones, ask
 
 - **API key:** `freelancer-token.txt` in `relay/data/<name>/`. Never share or commit it. A changed key is picked up without a restart.
 - **Skills:** taken from the *Search page* address in B2 (`projectSkills=…`), or from your profile if it has none.
-- **Filters:** edited in the B2 popup (*Bot settings*), applied by the relay. `filters.js` is the same file in `relay/` and `Freelancer-*`: change all copies together.
+- **Filters:** edited in the B2 popup (*Bot settings*), applied by the relay. `filters.js` is the same file in `relay/` and `b2-freelancer/`: change both together.
 - **How often:** every 15 seconds, all the time, also while the bot is stopped (bids are only placed while it is started). It uses the settings
   B2 sent last (`search-settings.json`); before that, the skills of the API key's account and the default filters. `SEARCH_EVERY_SEC` changes it. Freelancer allows about 1,000
   project searches per hour per key, shared by both relays and the bid monitor.

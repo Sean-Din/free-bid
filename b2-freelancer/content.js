@@ -336,9 +336,10 @@
     const ta = findBidTextarea();
     if (!ta || ta.value.trim().length < 100) return { ok: false, text: 'The proposal box is empty or shorter than 100 characters.' };
 
-    // SEALED is optional: tick it when the project offers it, otherwise just place the bid
+    // SEALED only when "Tick SEALED" is on in the popup and the project offers it; otherwise just place the bid
     let sealed = false;
-    const box = findUpgradeCheckbox('SEALED');
+    const { tickSealed } = await chrome.storage.sync.get({ tickSealed: false });
+    const box = tickSealed ? findUpgradeCheckbox('SEALED') : null;
     if (box) {
       await pause();
       sealed = await checkBox(box);
@@ -360,7 +361,7 @@
       .filter((e) => visible(e) && !e.closest('#fba-alert, #fba-panel') && (e.innerText || '').trim())
       .map((e) => e.innerText.trim())[0];
     if (err) return { ok: false, text: 'Freelancer says: ' + err.slice(0, 200) };
-    return { ok: true, sealed, text: sealed ? 'Place Bid clicked with SEALED ticked.' : 'Place Bid clicked (no SEALED option on this project).' };
+    return { ok: true, sealed, text: sealed ? 'Place Bid clicked with SEALED ticked.' : tickSealed ? 'Place Bid clicked (no SEALED option on this project).' : 'Place Bid clicked.' };
   }
 
   // Progress messages from B1 / the relay, reworded without naming the AI.
@@ -460,7 +461,7 @@
     if (!bidBtn) return;
     bidBtn.disabled = !on;
     bidBtn.textContent = 'Bid';
-    bidBtn.title = on ? 'Tick SEALED and click Place Bid' : 'Click Write bid first';
+    bidBtn.title = on ? 'Click Place Bid (ticks SEALED first if that is on in the B2 popup)' : 'Click Write bid first';
   }
 
   async function onBidClick() {

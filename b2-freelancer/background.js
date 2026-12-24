@@ -1,6 +1,5 @@
 // B2 background: relays requests from the Freelancer page / popup to B1 (Claude extension).
 // B1 is found by name, so it works even if its extension ID differs on this PC.
-const B1_FIXED_ID = 'anglpnmachpgicpehhccnnenngfhdhmi';
 const B1_NAME = 'Bid Assistant B1';
 
 async function findB1() {
@@ -11,8 +10,8 @@ async function findB1() {
     if (on) return { id: on.id };
     if (b1s.length) return { error: 'B1 (Claude extension) is installed but turned off. Enable it in chrome://extensions.' };
     return { error: 'B1 (Claude extension) is not in this Chrome. If B1 runs on a VPS / other PC, paste the pairing code in the B2 popup (click the B2 icon).' };
-  } catch (_) {
-    return { id: B1_FIXED_ID };
+  } catch (e) {
+    return { error: 'Chrome did not let B2 look for B1: ' + (e?.message || e) };
   }
 }
 

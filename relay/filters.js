@@ -1,5 +1,5 @@
 // Project filters. The same file is used by the relay (search.js) and by B2 (bot.js, content.js, popup.js):
-// keep the copies in Relay-* and Freelancer-* identical.
+// keep the copies in relay/ and b2-freelancer/ identical.
 //   - budget in USD
 //   - allowed client countries (only these get a bid)
 //   - skipped currencies (e.g. INR)

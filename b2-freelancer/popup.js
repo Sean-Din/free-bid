@@ -166,6 +166,10 @@ $('logCopy').onclick = async () => { await navigator.clipboard.writeText($('botL
 $('logClear').onclick = async () => { await chrome.storage.local.set({ botLog: [] }); refreshBotInfo(); };
 
 
+// SEALED upgrade (content.js reads it right before each bid)
+chrome.storage.sync.get({ tickSealed: false }).then((s) => { $('tickSealed').checked = s.tickSealed; });
+$('tickSealed').onchange = () => chrome.storage.sync.set({ tickSealed: $('tickSealed').checked });
+
 // chat typing (typer.js)
 chrome.storage.sync.get({ typerWpm: 150, typerTypos: true }).then((s) => { $('typerWpm').value = s.typerWpm; $('typerTypos').checked = s.typerTypos; });
 $('typerWpm').onchange = () => chrome.storage.sync.set({ typerWpm: Math.min(400, Math.max(15, Number($('typerWpm').value) || 150)) });
