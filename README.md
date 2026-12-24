@@ -138,7 +138,7 @@ by budget, country, currency and skip words. B2 gets only the matching ones, ask
 - **Skills:** taken from the *Search page* address in B2 (`projectSkills=…`), or from your profile if it has none.
 - **Filters:** edited in the B2 popup (*Bot settings*), applied by the relay. `filters.js` is the same file in `relay/` and `b2-freelancer/`: change both together.
 - **Always skipped by the relay**, whatever the B2 settings are (`relay/always-skip.js`): INR projects, fixed budgets under 100 in the project's own currency,
-  and dating, illegal, delivery, physical, on-site, local and writing jobs. It looks at the kind of job, so "food delivery app" or "local SEO" stay in. Restart the relays after changing it.
+  and dating, illegal, delivery, physical, on-site, local and writing jobs, and work that needs a PE or an engineer's / architect's stamp. It looks at the kind of job, so "food delivery app" or "local SEO" stay in. Restart the relays after changing it.
 - **How often:** every 15 seconds, all the time, also while the bot is stopped (bids are only placed while it is started). It uses the settings
   B2 sent last (`search-settings.json`); before that, the skills of the API key's account and the default filters. `SEARCH_EVERY_SEC` changes it. Freelancer allows about 1,000
   project searches per hour per key, shared by both relays and the bid monitor.
