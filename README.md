@@ -73,15 +73,18 @@ Open a project page on freelancer.com and click **Write bid** (top right). A one
 
 ## B1 on a VPS, B2 on your PC
 
-1. **On the VPS**, run one command:
+1. **On the VPS**, run one command per person, each with their own port:
    ```bash
-   sudo bash FB/relay/setup.sh
+   sudo bash relay/setup.sh mauro 9111
+   sudo bash relay/setup.sh ricardo 9222
    ```
-   It installs everything, keeps a small relay running (also after reboots) and prints a **pairing code** like `203.0.113.7:8787/9f3c…`.
+   It installs everything, keeps that person's relay running (also after reboots) and prints a **pairing code** like `203.0.113.7:9111/9f3c…`.
+   After an update, `sudo bash relay/setup.sh` alone sets up everyone again.
+   Without sudo: `relay/run.sh` starts all relays in the background, `relay/run.sh stop` / `restart [name]` stops or restarts them. These don't survive a reboot.
 2. Paste the pairing code into the **B1** popup (in the VPS Chrome) and the **B2** popup (on your PC), and click **Save** in each.
 3. B2's popup should say **All good ✓**.
 
-If your VPS provider has its own firewall or security group, allow TCP port 8787 there. Chrome on the VPS must keep running and stay logged in to claude.ai.
+If your VPS provider has its own firewall or security group, allow each person's TCP port there. Chrome on the VPS must keep running and stay logged in to claude.ai.
 To use B1 and B2 in the same Chrome again, clear the pairing code.
 
 Advanced: the relay uses plain HTTP. For HTTPS, put it behind your own domain (e.g. `caddy reverse-proxy --from bids.example.com --to 127.0.0.1:8787`) and use `https://bids.example.com/<token>` as the pairing code.
@@ -115,15 +118,21 @@ Normal **Ctrl+V** still pastes instantly. Set the speed (words per minute, defau
   Messages from usernames containing "recruiter" are ignored. MMS needs the Telegram bot token and chat ID to be set.
 - **Bot log**: what the bot did and any errors over the last hour (older entries are removed automatically). Use **Copy log** to send it for troubleshooting.
 
+## One relay folder, several people
+
+The code is in `relay/` once. Each person has their own process and a private folder `relay/data/<name>/` (never commit or share it):
+`port.txt`, `token.txt` (pairing code), `freelancer-token.txt`, `dashboard.json`, `search-settings.json` and `relay.log`.
+`Relay-Mauro/` and `Relay-Ricardo/` are the old copies and are no longer used.
+
 ## Project search and filters on the relay (B2 1.21.0 and later)
 
-The relay (`Relay-Mauro/`, `Relay-Ricardo/`) searches for new projects with Freelancer's official API and filters them
+The relay searches for new projects with Freelancer's official API and filters them
 by budget, country, currency and skip words. B2 gets only the matching ones, asks the AI for the bid and places it. The live feed described above is now optional:
 *Bot settings → Find new projects by*.
 
-- **API key:** `freelancer-token.txt` next to `server.js`. Never share or commit it. A changed key is picked up without a restart.
+- **API key:** `freelancer-token.txt` in `relay/data/<name>/`. Never share or commit it. A changed key is picked up without a restart.
 - **Skills:** taken from the *Search page* address in B2 (`projectSkills=…`), or from your profile if it has none.
-- **Filters:** edited in the B2 popup (*Bot settings*), applied by the relay. `filters.js` is the same file in `Relay-*` and `Freelancer-*`: change all copies together.
+- **Filters:** edited in the B2 popup (*Bot settings*), applied by the relay. `filters.js` is the same file in `relay/` and `Freelancer-*`: change all copies together.
 - **How often:** every 15 seconds, all the time, also while the bot is stopped (bids are only placed while it is started). It uses the settings
   B2 sent last (`search-settings.json`); before that, the skills of the API key's account and the default filters. `SEARCH_EVERY_SEC` changes it. Freelancer allows about 1,000
   project searches per hour per key, shared by both relays and the bid monitor.
@@ -134,7 +143,7 @@ by budget, country, currency and skip words. B2 gets only the matching ones, ask
 Open `http://<server>:<port>/` (the first part of the pairing code) and log in. It shows whether the extensions are connected,
 the project search, recent bids and projects, and the pairing code and Telegram token.
 
-The name, password and Telegram token are in `dashboard.json` next to `server.js`. Changes need no restart. Never share or commit that file.
+The name, password and Telegram token are in `dashboard.json` in `relay/data/<name>/`. Changes need no restart. Never share or commit that file.
 The connection is plain http, so don't log in from public Wi-Fi.
 
 ## Troubleshooting

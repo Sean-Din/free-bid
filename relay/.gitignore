@@ -1,0 +1,3 @@
+# each person: token, API key, dashboard password, settings, log
+data/
+.run.lock
