@@ -11,6 +11,7 @@ import gzip
 import json
 import re
 import os
+import socket
 import sqlite3
 import sys
 import threading
@@ -25,6 +26,18 @@ BASE_DIR = Path(__file__).parent
 DB_PATH = BASE_DIR / "alerts.db"
 API = "https://www.freelancer.com/api/projects/0.1/projects/active/"
 PROJECT_URL = "https://www.freelancer.com/projects/"
+
+
+# Try IPv4 first, IPv6 only as the backup: on some servers IPv6 to Telegram mostly fails, and Python
+# then waits for the full timeout (40 s) on every message before it tries the next address.
+_getaddrinfo = socket.getaddrinfo
+
+
+def _ipv4_first(*args, **kwargs):
+    return sorted(_getaddrinfo(*args, **kwargs), key=lambda x: x[0] != socket.AF_INET)
+
+
+socket.getaddrinfo = _ipv4_first
 
 
 def load_env():
