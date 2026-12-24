@@ -11,6 +11,7 @@ const http = require('http');
 const https = require('https');
 const fs = require('fs');
 const filters = require('./filters.js');
+const alwaysSkip = require('./always-skip.js');
 const person = require('./person.js');
 
 const API = process.env.FREELANCER_API || 'https://www.freelancer.com/api';
@@ -105,7 +106,7 @@ function getJson(url, headers) {
   });
 }
 
-// only what the filters need
+// only what the filters need (skip: the relay's own rules, which need the full data)
 function slim(p) {
   const cur = p.currency || {};
   const country = (p.owner_info && p.owner_info.country) || {};
@@ -114,9 +115,13 @@ function slim(p) {
     budget: p.budget || {}, currency: { code: cur.code, exchange_rate: cur.exchange_rate },
     description: p.description || p.preview_description || '',
     jobs: (p.jobs || []).map((j) => j.name).filter(Boolean),
-    country: country.name || '', time_submitted: p.time_submitted || 0
+    country: country.name || '', time_submitted: p.time_submitted || 0,
+    skip: alwaysSkip(p)
   };
 }
+
+// the relay's own rules first, then the settings from B2
+const check = (p, cfg) => (p.skip ? { reason: p.skip } : filters.checkProject(p, p.country, cfg));
 
 async function fetchProjects(s) {
   const key = apiKey();
@@ -140,7 +145,7 @@ async function run(s) {
     const fresh = projects.filter((p) => p && p.id && !s.seen.has(p.id));
     fresh.reverse().forEach((p) => { s.seen.add(p.id); s.items.push({ seq: ++s.seq, project: slim(p) }); });
     s.items = s.items.slice(-KEEP_ITEMS);
-    if (s.always) fresh.forEach((p) => { const x = slim(p); remember(x, filters.checkProject(x, x.country, current.filters)); });
+    if (s.always) fresh.forEach((p) => { const x = slim(p); remember(x, check(x, current.filters)); });
     if (s.seen.size > KEEP_SEEN) s.seen = new Set(Array.from(s.seen).slice(-KEEP_SEEN / 2));
     if (s.error || !s.lastOk) console.log(new Date().toISOString() + '  search    working (' + s.jobs.length + ' skills)');
     s.error = ''; s.lastOk = now();
@@ -229,7 +234,7 @@ function applyFilters(list, cfg, startedAt) {
   const out = { projects: [], filtered: [] };
   list.forEach((p) => {
     if (p.time_submitted && p.time_submitted * 1000 < startedAt - 60000) return;
-    const c = filters.checkProject(p, p.country, cfg);
+    const c = check(p, cfg);
     remember(p, c);
     if (c.reason) out.filtered.push({ id: p.id, title: p.title, reason: c.reason, posted: p.time_submitted });
     else out.projects.push(c.item);
