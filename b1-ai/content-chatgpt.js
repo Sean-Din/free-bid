@@ -1,9 +1,9 @@
-// B3 content script on chatgpt.com: low-level primitives used by background.js.
-// Same messages as B1 (PING, STATE, FIND_CHAT_LINK, SEND), with ChatGPT's page selectors.
+// B1 content script on chatgpt.com: low-level primitives used by background.js.
+// Same messages as content-claude.js (plus DONE), with ChatGPT's page selectors.
 // Selectors have fallbacks because chatgpt.com changes its markup from time to time.
 (() => {
-  if (window.__bidAssistantB3) return;
-  window.__bidAssistantB3 = true;
+  if (window.__bidAssistantB1) return;
+  window.__bidAssistantB1 = true;
 
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const visible = (el) => !!el && el.getClientRects().length > 0;
@@ -30,7 +30,7 @@
 
   // Only the real "stop the answer" button counts — not voice / dictation buttons.
   const STOP_RX = /^stop( streaming| generating| response| answering)?$/i;
-  // Each signal separately, so a timeout can report which one kept B3 waiting.
+  // Each signal separately, so a timeout can report which one kept B1 waiting.
   function streamingSignals() {
     const stopLabels = Array.from(document.querySelectorAll('button[aria-label]'))
       .filter((b) => STOP_RX.test(b.getAttribute('aria-label').trim()) && visible(b))
@@ -222,13 +222,13 @@
     return null;
   }
 
-  // Small badge so you can see B3 is active on chatgpt.com (click to hide it).
+  // Small badge so you can see B1 is active on chatgpt.com (click to hide it).
   function badge(text, color) {
-    let b = document.getElementById('fba-b3-badge');
+    let b = document.getElementById('fba-b1-badge');
     if (!b) {
       b = document.createElement('div');
-      b.id = 'fba-b3-badge';
-      b.title = 'Bid Assistant B3 is active (click to hide)';
+      b.id = 'fba-b1-badge';
+      b.title = 'Bid Assistant B1 is active (click to hide)';
       b.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);top:8px;z-index:2147483000;padding:3px 10px;border-radius:999px;font:600 11px system-ui,sans-serif;color:#fff;cursor:pointer;opacity:.85;box-shadow:0 1px 4px rgba(0,0,0,.3)';
       b.onclick = () => b.remove();
       document.body.appendChild(b);
@@ -236,21 +236,21 @@
     b.textContent = text;
     b.style.background = color;
   }
-  const ready = () => badge('B3 ready', '#2e7d4f');
-  if (!isLoggedOut()) ready();
+  const ready = () => badge('B1 ready', '#2e7d4f');
+  BidSites.loadSite('chatgpt').then((s) => { if (s.on && !isLoggedOut()) ready(); }).catch(() => {});
 
   chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
     switch (msg?.type) {
       case 'PING': sendResponse({ ok: true, url: location.href }); return;
       case 'STATE': sendResponse(state()); return;
-      case 'DONE': if (document.getElementById('fba-b3-badge')) ready(); sendResponse({ ok: true }); return;
+      case 'DONE': if (document.getElementById('fba-b1-badge')) ready(); sendResponse({ ok: true }); return;
       case 'FIND_CHAT_LINK':
         if (isLoggedOut()) { sendResponse({ loggedOut: true }); return; }
         findChatLink(msg.name || 'BID').then((href) => sendResponse({ href }), () => sendResponse({ href: null }));
         return true; // async
       case 'SEND':
-        badge('B3: writing bid…', '#10a37f');
-        setTimeout(() => document.getElementById('fba-b3-badge') && ready(), 120000);
+        badge('B1: writing bid…', '#10a37f');
+        setTimeout(() => document.getElementById('fba-b1-badge') && ready(), 120000);
         send(msg.text).then(() => sendResponse({ ok: true }))
           .catch((e) => sendResponse({ ok: false, error: String(e?.message || e) }));
         return true; // async

@@ -168,7 +168,7 @@
     b.style.background = color;
   }
   const ready = () => badge('B1 ready', '#2e7d4f');
-  if (!isLoggedOut()) ready();
+  BidSites.loadSite('claude').then((s) => { if (s.on && !isLoggedOut()) ready(); }).catch(() => {});
 
   chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
     switch (msg?.type) {

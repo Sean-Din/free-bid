@@ -4,7 +4,7 @@ Two Chrome / Edge extensions that work together:
 
 | | Folder | Runs on | Does |
 |---|---|---|---|
-| **B1** | `b1-claude/` | claude.ai | Receives project details from B2, types them into your pinned **BID** chat, waits for Claude's answer, sends the bid back to B2 |
+| **B1** | `b1-ai/` | claude.ai and/or chatgpt.com | Receives project details from B2, types them into your pinned **BID** chat, waits for the answer, sends the bid back to B2 |
 | **B2** | `b2-freelancer/` | freelancer.com project pages | Adds **Copy project** and **Write bid** buttons (bottom-right) |
 
 - **Copy project**: copies the project title, URL, **project type (Hourly / Fixed price)**, exact budget (e.g. `$15.00 – 25.00 USD per hour`), description and skills to the clipboard.
@@ -47,18 +47,23 @@ Timelines in hours, weeks or months are converted to days (3 weeks becomes 21).
 ## Install
 
 1. Open `chrome://extensions` (or `edge://extensions`) and turn on **Developer mode**.
-2. Click **Load unpacked** and select `b1-claude/`. Do the same for `b2-freelancer/`.
+2. Click **Load unpacked** and select `b1-ai/`. Do the same for `b2-freelancer/`.
 3. B2 finds B1 by its name, so the extension IDs don't matter. Chrome will say both can "manage your apps, extensions and themes". They need that only to find each other.
 4. Click the **B2** toolbar icon and then **Check** to confirm everything is connected.
 
 ## Set up B1
+
+The B1 popup has two tabs, **Claude** and **ChatGPT**. Each has its own on/off switch (*Write bids with …*), pairing code, BID chat and settings,
+so they run separately: use one of them, or both side by side (e.g. Claude for one relay, ChatGPT for the other).
+If both have the same pairing code, whichever is free takes the next bid. When B2 is in the same Chrome without a pairing code, Claude is used if it is on, otherwise ChatGPT.
+The steps below are for Claude; for ChatGPT do the same on chatgpt.com in the **ChatGPT** tab.
 
 1. Log in to claude.ai and open your pinned **BID** chat.
 2. Click the B1 toolbar icon, then **Use current tab** and **Save**.
    If you skip this, B1 looks for a sidebar chat named `BID` and remembers it.
 3. Optional settings:
    - **Message template**: `{project}` is replaced with the project text. For example: `Write a bid for this project. Reply with the bid text only.\n\n{project}`
-   - **Switch to the Claude tab while writing**: off by default. Claude runs in a background tab.
+   - **Switch to the Claude / ChatGPT tab while writing**: off by default. The chat runs in a background tab.
    - **Timeout**: default 240 s.
 
 Keep a claude.ai tab open (or let B1 open one). B1 sends the message as you, in your own logged-in session.
@@ -158,7 +163,7 @@ The connection is plain http, so don't log in from public Wi-Fi.
 
 - B1 sends Claude's whole last reply, with each code box wrapped in ``` so B2 can find the bid. If there is no code box, B2 uses everything after the Profile line.
 - The status bubble lists what was filled, and anything that was skipped or not found.
-- claude.ai and freelancer.com change their HTML sometimes. The selectors are at the top of each `content.js`
+- claude.ai and freelancer.com change their HTML sometimes. The selectors are at the top of `b2-freelancer/content.js`, `b1-ai/content-claude.js` and `b1-ai/content-chatgpt.js`
   (`findInput`, `findSendButton`, `assistantMessages`, `findBidTextarea`, `projectDetailsContainer`)
   and include fallbacks.
 - After you reload an extension, refresh any freelancer.com / claude.ai tabs that were already open.
