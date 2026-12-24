@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Bid relay</title>
+<link id="favicon" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231677c5'/%3E%3Cpath d='M14 25h34M39 15l10 10-10 10M50 41H16M25 31L15 41l10 10' fill='none' stroke='%23fff' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <style>
   :root { color-scheme: dark; --bg: #1a1d23; --panel: #23272f; --line: #363c47; --text: #e8eaed; --dim: #a3abb8; --ok: #6fcf97; --bad: #ff8a80; --warn: #f2c66d; --link: #6cbcff; }
   * { box-sizing: border-box; }
@@ -28,17 +29,36 @@
   .ok { color: var(--ok); } .bad { color: var(--bad); } .warn { color: var(--warn); } .dim { color: var(--dim); }
   .code { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 12px 16px; }
   .code + .code { border-top: 1px solid var(--line); }
-  .code b { width: 120px; } .code code { flex: 1 1 260px; font: 13px ui-monospace, monospace; overflow-wrap: anywhere; user-select: all; }
+  .code b { width: 150px; } .code code { flex: 1 1 260px; font: 13px ui-monospace, monospace; overflow-wrap: anywhere; user-select: all; }
   .scroll { overflow-x: auto; }
   table { width: 100%; border-collapse: collapse; }
   th, td { text-align: left; padding: 8px 16px; vertical-align: top; } td { border-top: 1px solid var(--line); }
   th { color: var(--dim); font-weight: 500; font-size: 13px; } td:first-child { white-space: nowrap; color: var(--dim); font-variant-numeric: tabular-nums; }
   td:nth-child(2) { min-width: 220px; overflow-wrap: anywhere; }
+  .i { width: 1.15em; height: 1.15em; vertical-align: -.2em; margin-right: 6px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+  .logo { width: 30px; height: 30px; margin: 0; padding: 5px; border-radius: 7px; background: #1677c5; color: #fff; }
+  #login .logo { display: block; margin-bottom: 12px; }
   a { color: var(--link); } .empty { padding: 16px; color: var(--dim); }
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-relay" viewBox="0 0 24 24"><path d="M4 9h15M15 5l4 4-4 4M20 16H5M9 12l-4 4 4 4"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M5 4h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-8l-5 4v-4H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM8 9h8M8 13h5"/></symbol>
+  <symbol id="i-send" viewBox="0 0 24 24"><path d="M21 3 3 10l7 3 3 8zM21 3 10 13"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><path d="M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM15.5 15.5 21 21"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 2"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 6 .5l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6-.5l-3 3a4 4 0 0 0 6 6l1-1"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 10a6 6 0 0 1 12 0c0 5 2 6 2 7H4c0-1 2-2 2-7zM10 20h4"/></symbol>
+  <symbol id="i-key" viewBox="0 0 24 24"><path d="M8 11a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM11 12l9-9M16 7l3 3"/></symbol>
+  <symbol id="i-doc" viewBox="0 0 24 24"><path d="M6 3h8l5 5v13H6zM14 3v5h5M9 13h6M9 17h6"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01"/></symbol>
+  <symbol id="i-out" viewBox="0 0 24 24"><path d="M10 4H5v16h5M14 8l4 4-4 4M18 12H9"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><path d="M9 9h11v11H9zM5 15H4V4h11v1"/></symbol>
+</svg>
 <form id="login" hidden>
+  <svg class="i logo" aria-hidden="true"><use href="#i-relay"/></svg>
   <h1>Bid relay</h1>
   <label for="password">Password</label>
   <input id="password" type="password" autocomplete="current-password" required>
@@ -47,25 +67,25 @@
 </form>
 
 <main id="app" hidden>
-  <header><h1 id="title">Bid relay</h1><button id="logout">Log out</button></header>
+  <header><svg class="i logo" aria-hidden="true"><use href="#i-relay"/></svg><h1 id="title">Bid relay</h1><button id="logout"><svg class="i" aria-hidden="true"><use href="#i-out"/></svg>Log out</button></header>
   <div id="offline" class="error" role="alert" hidden>The relay is not answering. Trying again…</div>
   <dl class="panel status" style="margin:0">
-    <div><dt>AI extension (ChatGPT / Claude)</dt><dd id="sAi"></dd></div>
-    <div><dt>Freelancer extension</dt><dd id="sBot"></dd></div>
-    <div><dt>Project search</dt><dd id="sSearch"></dd></div>
-    <div><dt>Bids waiting to be written</dt><dd id="sQueue"></dd></div>
+    <div><dt><svg class="i" aria-hidden="true"><use href="#i-chat"/></svg>AI extension (ChatGPT / Claude)</dt><dd id="sAi"></dd></div>
+    <div><dt><svg class="i" aria-hidden="true"><use href="#i-send"/></svg>Freelancer extension</dt><dd id="sBot"></dd></div>
+    <div><dt><svg class="i" aria-hidden="true"><use href="#i-search"/></svg>Project search</dt><dd id="sSearch"></dd></div>
+    <div><dt><svg class="i" aria-hidden="true"><use href="#i-clock"/></svg>Bids waiting to be written</dt><dd id="sQueue"></dd></div>
   </dl>
 
-  <h2>Codes</h2>
+  <h2><svg class="i" aria-hidden="true"><use href="#i-key"/></svg>Codes</h2>
   <div class="panel">
-    <div class="code"><b>Pairing code</b><code id="pairingCode"></code><button data-show="pairingCode">Show</button><button data-copy="pairingCode">Copy</button></div>
-    <div class="code"><b>Telegram token</b><code id="telegramToken"></code><button data-show="telegramToken">Show</button><button data-copy="telegramToken">Copy</button></div>
+    <div class="code"><b><svg class="i" aria-hidden="true"><use href="#i-link"/></svg>Pairing code</b><code id="pairingCode"></code><button data-show="pairingCode"><svg class="i" aria-hidden="true"><use href="#i-eye"/></svg><span>Show</span></button><button data-copy="pairingCode"><svg class="i" aria-hidden="true"><use href="#i-copy"/></svg><span>Copy</span></button></div>
+    <div class="code"><b><svg class="i" aria-hidden="true"><use href="#i-bell"/></svg>Telegram token</b><code id="telegramToken"></code><button data-show="telegramToken"><svg class="i" aria-hidden="true"><use href="#i-eye"/></svg><span>Show</span></button><button data-copy="telegramToken"><svg class="i" aria-hidden="true"><use href="#i-copy"/></svg><span>Copy</span></button></div>
   </div>
 
-  <h2>Bids</h2>
+  <h2><svg class="i" aria-hidden="true"><use href="#i-doc"/></svg>Bids</h2>
   <div class="panel scroll"><table id="jobs"><thead><tr><th>Time</th><th>Project</th><th>Result</th></tr></thead><tbody></tbody></table><div class="empty">No bids since the relay started.</div></div>
 
-  <h2>Projects found</h2>
+  <h2><svg class="i" aria-hidden="true"><use href="#i-list"/></svg>Projects found</h2>
   <p id="searchNote" class="dim" style="margin:-4px 0 10px"></p>
   <div class="panel scroll"><table id="projects"><thead><tr><th>Posted</th><th>Project</th><th>Result</th></tr></thead><tbody></tbody></table><div class="empty">No projects found yet.</div></div>
 </main>
@@ -80,6 +100,14 @@ async function call(path, options) {
   const body = await res.json().catch(() => ({}));
   if (!res.ok) throw Object.assign(new Error(body.error || 'Error ' + res.status), { status: res.status });
   return body;
+}
+
+// the person's first letter in the browser tab, to tell two relays apart
+function tabIcon(name) {
+  const letter = (String(name || '').match(/[a-z0-9]/i) || [''])[0].toUpperCase();
+  if (!letter || $('favicon').dataset.letter === letter) return;
+  $('favicon').dataset.letter = letter;
+  $('favicon').href = 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#1677c5"/><text x="32" y="47" text-anchor="middle" font-family="system-ui,sans-serif" font-weight="700" font-size="44" fill="#fff">${letter}</text></svg>`);
 }
 
 function showLogin() {
@@ -110,7 +138,7 @@ function showCodes() {
   for (const id of ['pairingCode', 'telegramToken']) {
     const value = codes ? codes[id] : '';
     $(id).textContent = codes && !value ? 'Not set' : shown[id] ? value : '••••••••••••••••';
-    document.querySelector(`[data-show="${id}"]`).textContent = shown[id] ? 'Hide' : 'Show';
+    document.querySelector(`[data-show="${id}"] span`).textContent = shown[id] ? 'Hide' : 'Show';
   }
 }
 
@@ -121,6 +149,7 @@ async function refresh() {
     if (!codes) codes = await call('codes');
     $('login').hidden = true; $('app').hidden = false; $('offline').hidden = true;
     $('title').textContent = document.title = 'Bid relay' + (d.name ? ': ' + d.name : '');
+    tabIcon(d.name);
     set('sAi', d.aiOnline ? 'Connected' : 'Not connected', d.aiOnline ? 'ok' : 'bad');
     set('sBot', d.search.active ? 'Bot is running' : 'Bot is stopped', d.search.active ? 'ok' : 'warn');
     if (!d.search.hasKey) set('sSearch', 'No Freelancer API key', 'bad');
@@ -161,8 +190,9 @@ function copy(text) {
 document.querySelectorAll('[data-show]').forEach((b) => { b.onclick = () => { shown[b.dataset.show] = !shown[b.dataset.show]; showCodes(); }; });
 document.querySelectorAll('[data-copy]').forEach((b) => { b.onclick = () => {
   const v = codes && codes[b.dataset.copy];
-  b.textContent = v && copy(v) ? 'Copied' : 'Not copied'; b.focus();
-  setTimeout(() => { b.textContent = 'Copy'; }, 1500);
+  const label = b.querySelector('span');
+  label.textContent = v && copy(v) ? 'Copied' : 'Not copied'; b.focus();
+  setTimeout(() => { label.textContent = 'Copy'; }, 1500);
 }; });
 refresh();
 </script>
