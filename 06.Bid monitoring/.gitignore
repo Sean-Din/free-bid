@@ -1,0 +1,7 @@
+.env
+bids.db
+.venv/
+__pycache__/
+app.pid
+.run.lock
+bid-monitor.log

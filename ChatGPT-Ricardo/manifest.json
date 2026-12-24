@@ -1,0 +1,54 @@
+{
+  "manifest_version": 3,
+  "name": "Bid Assistant B3 (ChatGPT)",
+  "version": "1.1.4",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAtCQHd9gutgqbB8LAW+38nUVobhH/RkjooJSAa3ZA09/Yp9sje+oQFtfoUBGs7sQys5BsLvUmYlRM8qNl6x65BGx3H+RY8l9A2H1ma9QDdsh1RDl8XeRcYXqyqGP/FMBicFaLTGda6HarGVwOZnJtVQEq5mmbpx7mKDh/0yG3Yn88K8akdh1lJdWbts1MDeGB/w2fSuxaBUgIit7SXQNR1P1tmiaJ9WzlDscSuZqUbf2WBVn9NwQMxl+HOF0C4JR40GieUW4ffUrJJongPxqu9Vn2Zl7URhUQMdb0p7ZN9NGQ8Dnc6qUki5H9eRgsF5yRSZRSbKRST+g9r5M+Moy3nQIDAQAB",
+  "description": "Receives Freelancer project details from B2, asks your BID chat on chatgpt.com, and returns the bid proposal.",
+  "permissions": [
+    "alarms",
+    "management",
+    "scripting",
+    "storage",
+    "tabs"
+  ],
+  "host_permissions": [
+    "https://chatgpt.com/*",
+    "https://chat.openai.com/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://chatgpt.com/*",
+        "https://chat.openai.com/*"
+      ],
+      "js": [
+        "content.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "externally_connectable": {
+    "ids": [
+      "*"
+    ]
+  },
+  "action": {
+    "default_title": "Bid Assistant B3 settings",
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  }
+}

@@ -1,0 +1,93 @@
+{
+  "manifest_version": 3,
+  "name": "Bid Assistant B2 (Freelancer)",
+  "version": "1.19.3",
+  "description": "Adds 'Copy project' and 'Write bid' buttons to Freelancer.com project pages. Write bid asks B1 (Claude) and fills your proposal.",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAoTEeTppYBPwzIT9OK+IZkn4doqbFuHQsx03BG0vEGBU8nRABrH6y2VZ15znxh5uDlFj2Hdh1LN/MMfELCu/O7POI/cf2cOCOzJxBQ59AC7qYZawd2tJKLopKiUiN82NkhN29IShhQCv9Z3s1Mpj770GI9D3e/wlT0YVrrI9DhoYTg/V4JZjDZwXRJqC7J6ZPs+e4dY6TlpZZz9cLaFh7JY1o8a3yrAptbHJ3co6ptbuwtyfEk8u/E85AOJzomCHaVX1SJ/mIgKaLOdbE7TU8GcI5TDbsvwdUv4jrCYKhEsc5DCR0tYhWfXeMhTm1lZs2LtfNhnGME8h9PiFZdtcylQIDAQAB",
+  "permissions": [
+    "activeTab",
+    "alarms",
+    "clipboardWrite",
+    "cookies",
+    "management",
+    "scripting",
+    "storage",
+    "tabs"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://www.freelancer.com/*",
+        "https://www.freelancer.in/*",
+        "https://www.freelancer.co.uk/*",
+        "https://www.freelancer.ca/*",
+        "https://www.freelancer.com.au/*",
+        "https://www.freelancer.co.nz/*",
+        "https://www.freelancer.ie/*",
+        "https://www.freelancer.pk/*",
+        "https://www.freelancer.ph/*",
+        "https://www.freelancer.hk/*",
+        "https://www.freelancer.sg/*",
+        "https://www.freelancer.my/*",
+        "https://www.freelancer.co.id/*",
+        "https://www.freelancer.com.bd/*",
+        "https://www.freelancer.co.za/*",
+        "https://www.freelancer.com.ng/*",
+        "https://www.freelancer.co.ke/*",
+        "https://www.freelancer.ae/*",
+        "https://www.freelancer.de/*",
+        "https://www.freelancer.fr/*",
+        "https://www.freelancer.es/*",
+        "https://www.freelancer.it/*",
+        "https://www.freelancer.nl/*",
+        "https://www.freelancer.pt/*",
+        "https://www.freelancer.se/*",
+        "https://www.freelancer.pl/*",
+        "https://www.freelancer.ro/*",
+        "https://www.freelancer.mx/*",
+        "https://www.freelancer.cl/*",
+        "https://www.freelancer.com.ar/*",
+        "https://www.freelancer.com.pe/*",
+        "https://www.freelancer.com.jm/*",
+        "https://www.freelancer.ec/*",
+        "https://www.freelancer.hn/*",
+        "https://www.freelancer.uy/*",
+        "https://www.freelancer.jp/*",
+        "https://freelancer.com/*"
+      ],
+      "js": [
+        "filters.js",
+        "parse.js",
+        "content.js",
+        "typer.js"
+      ],
+      "css": [
+        "content.css"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "action": {
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    },
+    "default_title": "Bid Assistant B2 (Freelancer)",
+    "default_popup": "popup.html"
+  },
+  "host_permissions": [
+    "https://api.telegram.org/*",
+    "https://www.freelancer.com/*"
+  ]
+}

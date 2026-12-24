@@ -1,0 +1,15 @@
+# secrets
+Telegram Token
+token.txt
+.env
+*.pem
+
+# runtime data
+*.db
+*.log
+*.log.1
+*.pid
+.run.lock
+__pycache__/
+.venv/
+node_modules/

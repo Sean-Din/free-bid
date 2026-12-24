@@ -1,0 +1,518 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bid Monitor</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232563eb'/%3E%3Crect x='12' y='34' width='8' height='18' rx='2' fill='%23fff' opacity='.55'/%3E%3Crect x='24' y='26' width='8' height='26' rx='2' fill='%23fff' opacity='.75'/%3E%3Crect x='36' y='18' width='8' height='34' rx='2' fill='%23fff'/%3E%3Cpath d='M30 13c6-6 16-6 22 0-6 6-16 6-22 0z' fill='none' stroke='%23fff' stroke-width='3' stroke-linejoin='round'/%3E%3Ccircle cx='41' cy='13' r='3' fill='%23fff'/%3E%3C/svg%3E">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root { --bg:#f5f6f8; --card:#fff; --text:#1d2330; --muted:#6b7280; --line:#e5e7eb;
+          --accent:#2563eb; --accent-soft:#dbeafe; --danger:#dc2626; --bar:#2563eb; color-scheme:light; }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg:#0f1117; --card:#171a23; --text:#e5e7eb; --muted:#9aa3b2; --line:#2a2f3c;
+      --accent:#60a5fa; --accent-soft:#1e3a5f; --danger:#f87171; --bar:#3b82f6; color-scheme:dark; }
+  }
+  :root[data-theme="dark"] {
+    --bg:#0f1117; --card:#171a23; --text:#e5e7eb; --muted:#9aa3b2; --line:#2a2f3c;
+    --accent:#60a5fa; --accent-soft:#1e3a5f; --danger:#f87171; --bar:#3b82f6; color-scheme:dark; }
+  * { box-sizing:border-box; }
+  input, select, button { color:var(--text); }
+  input { background:var(--card); }
+  button.primary, .tabs button.on { color:#fff; }
+  :root[data-theme="dark"] .tabs button.on, :root[data-theme="dark"] button.primary { background:#2563eb; border-color:#2563eb; }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .tabs button.on,
+    :root:not([data-theme="light"]) button.primary { background:#2563eb; border-color:#2563eb; }
+  }
+  body.viewer .admin-only { display:none !important; }
+  body { margin:0; font:14px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+         background:var(--bg); color:var(--text); }
+  header { background:var(--card); border-bottom:1px solid var(--line); padding:12px 20px;
+           display:flex; gap:12px; align-items:center; flex-wrap:wrap; }
+  header h1 { font-size:18px; margin:0 12px 0 0; }
+  input { padding:8px 10px; border:1px solid var(--line); border-radius:6px; min-width:260px; font:inherit; }
+  button { padding:8px 14px; border:1px solid var(--line); background:var(--card); border-radius:6px;
+           cursor:pointer; font:inherit; }
+  button.primary { background:var(--accent); color:#fff; border-color:var(--accent); }
+  button:disabled { opacity:.6; cursor:wait; }
+  .layout { display:grid; grid-template-columns:260px 1fr; gap:16px; padding:16px 20px; }
+  @media (max-width:800px){ .layout{ grid-template-columns:1fr; } }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px; }
+  .users .u { padding:10px; border-radius:8px; cursor:pointer; display:flex; justify-content:space-between; gap:8px; }
+  .users .u:hover { background:var(--bg); }
+  .users .u.active { background:var(--accent-soft); }
+  .muted { color:var(--muted); font-size:12px; }
+  .tiles { display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:10px; margin-bottom:14px; }
+  .tile .v { font-size:24px; font-weight:600; }
+  .tabs { display:flex; gap:6px; flex-wrap:wrap; align-items:center; }
+  .tabs button.on { background:var(--accent); color:#fff; border-color:var(--accent); }
+  select { padding:7px 8px; border:1px solid var(--line); border-radius:6px; font:inherit; background:var(--card); }
+  .tile { cursor:pointer; transition:border-color .15s; }
+  .tile:hover { border-color:var(--accent); }
+  .tile.on { background:var(--accent-soft); border-color:var(--accent); }
+  .row { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:10px; }
+  table { width:100%; border-collapse:collapse; }
+  th, td { text-align:left; padding:7px 8px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { font-size:12px; color:var(--muted); font-weight:600; }
+  td a { color:var(--accent); text-decoration:none; } td a:hover { text-decoration:underline; }
+  .scroll { overflow:auto; max-height:520px; }
+  .pill { background:var(--accent-soft); color:var(--accent); padding:1px 8px; border-radius:99px; font-size:12px; }
+  #msg { color:var(--danger); }
+  .empty { padding:40px; text-align:center; color:var(--muted); }
+  .viewtabs { display:flex; gap:4px; border-bottom:1px solid var(--line); margin-bottom:14px; overflow-x:auto; }
+  .viewtabs button { border:0; border-bottom:2px solid transparent; border-radius:0; background:none;
+                     padding:10px 16px; color:var(--muted); font-weight:600; white-space:nowrap; margin-bottom:-1px; }
+  .viewtabs button:hover { color:var(--text); }
+  .viewtabs button.on { color:var(--accent); border-bottom-color:var(--accent); }
+  .viewtabs .n { background:var(--line); color:var(--text); border-radius:99px; padding:0 7px; font-size:12px; margin-left:6px; font-weight:500; }
+  .viewtabs button.on .n { background:var(--accent-soft); color:var(--accent); }
+  .view[hidden] { display:none; }
+  .layout > main { min-width:0; }
+  .pill { white-space:nowrap; }
+  .pill.wait { background:#fef3c7; color:#b45309; }
+  :root[data-theme="dark"] .pill.wait { background:#422006; color:#fbbf24; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .pill.wait { background:#422006; color:#fbbf24; } }
+  .bar { height:6px; border-radius:3px; background:var(--accent); margin-top:4px; min-width:2px; }
+  .rank { font-weight:700; color:var(--muted); width:28px; }
+  tr.me td { background:var(--accent-soft); }
+  .linkish { color:var(--accent); cursor:pointer; font-weight:600; }
+  tr.waiting td { background:color-mix(in srgb, #f59e0b 8%, transparent); }
+  .skills { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+</style>
+</head>
+<body>
+<header>
+  <h1 style="display:flex;align-items:center;gap:8px">
+    <svg width="28" height="28" viewBox="0 0 64 64" aria-hidden="true">
+      <rect width="64" height="64" rx="14" fill="#2563eb"/>
+      <rect x="12" y="34" width="8" height="18" rx="2" fill="#fff" opacity=".55"/>
+      <rect x="24" y="26" width="8" height="26" rx="2" fill="#fff" opacity=".75"/>
+      <rect x="36" y="18" width="8" height="34" rx="2" fill="#fff"/>
+      <path d="M30 13c6-6 16-6 22 0-6 6-16 6-22 0z" fill="none" stroke="#fff" stroke-width="3" stroke-linejoin="round"/>
+      <circle cx="41" cy="13" r="3" fill="#fff"/>
+    </svg>
+    Bid Monitor</h1>
+  <input id="uname" class="admin-only" placeholder="Freelancer username or profile URL">
+  <button class="primary admin-only" id="addBtn">Track</button>
+  <span id="msg"></span>
+  <span id="roleTag" class="muted" style="margin-left:auto"></span>
+  <button id="themeBtn" title="Switch theme"></button>
+  <a id="logoutBtn" href="/logout" style="display:none"><button type="button">Log out</button></a>
+</header>
+
+<div class="layout">
+  <aside class="card users">
+    <div class="muted" style="margin-bottom:6px">Tracked freelancers</div>
+    <div id="userList"></div>
+  </aside>
+
+  <main id="main">
+    <div class="card empty">Add a freelancer username to start tracking their bids.</div>
+  </main>
+</div>
+
+<script>
+let current = null, chart = null, winTotal = null, winRows = [], winFilter = "all";
+
+// ---- theme: auto (follow system) → light → dark
+const THEMES = { auto: "◐ Auto", light: "☀ Light", dark: "☾ Dark" };
+let theme = "auto";
+try { theme = localStorage.getItem("theme") || "auto"; } catch {}
+const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+function applyTheme() {
+  if (theme === "auto") document.documentElement.removeAttribute("data-theme");
+  else document.documentElement.dataset.theme = theme;
+  document.getElementById("themeBtn").textContent = THEMES[theme];
+  if (window.Chart) {
+    Chart.defaults.color = css("--muted");
+    Chart.defaults.borderColor = css("--line");
+  }
+  if (chart) {
+    chart.data.datasets[0].backgroundColor = css("--bar");
+    chart.options.scales.x.grid.color = chart.options.scales.y.grid.color = css("--line");
+    chart.update();
+  }
+}
+document.getElementById("themeBtn").onclick = () => {
+  theme = { auto: "light", light: "dark", dark: "auto" }[theme];
+  try { localStorage.setItem("theme", theme); } catch {}
+  applyTheme();
+};
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", applyTheme);
+applyTheme();
+// Describe the JST 05:00→05:00 window being shown
+function window_(day, r) {
+  if (!day) {
+    const now = new Date(Date.now() + 4 * 3600e3);          // shift so 05:00 JST = 00:00 UTC
+    const today = now.toISOString().slice(0, 10);
+    const dow = (now.getUTCDay() + 6) % 7;                    // 0 = Monday
+    const back = (s, n) => { const d = new Date(s + "T00:00Z"); d.setUTCDate(d.getUTCDate() - n); return d.toISOString().slice(0, 10); };
+    const mon = back(today, dow);
+    const w = { today: [today, nextDay(today)], yesterday: [back(today, 1), today],
+                this_week: [mon, nextDay(today)], last_week: [back(mon, 7), mon] }[r];
+    if (!w) return "All stored bids (last 14 days)";
+    return `${w[0]} 05:00 → ${w[1]} 05:00 JST`;
+  }
+  return `${day} 05:00 → ${nextDay(day)} 05:00 JST`;
+}
+const $ = s => document.querySelector(s);
+const fmtTime = t => new Date(t * 1000).toLocaleString(undefined,
+  { timeZone: "Asia/Tokyo", year: "numeric", month: "2-digit", day: "2-digit",
+    hour: "2-digit", minute: "2-digit", hour12: false }) + " JST";
+const nextDay = s => { const d = new Date(s + "T00:00Z"); d.setUTCDate(d.getUTCDate() + 1); return d.toISOString().slice(0, 10); };
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+async function api(path, opts = {}) {
+  const r = await fetch(path, { headers: {"Content-Type": "application/json"}, ...opts });
+  if (r.status === 401) { location.href = "/login"; throw new Error("Login required"); }
+  const d = await r.json();
+  if (!r.ok) throw new Error(d.detail || r.statusText);
+  return d;
+}
+
+async function loadUsers() {
+  const users = await api("/api/users");
+  $("#userList").innerHTML = users.length ? users.map(u => `
+    <div class="u ${u.username === current ? "active" : ""}" data-u="${esc(u.username)}">
+      <div><b>${esc(u.username)}</b><div class="muted">${esc(u.country || "")}</div></div>
+      <div class="muted" style="text-align:right"><span title="bids in last 24h / total">${u.last_24h || 0} / ${u.total_bids}</span>
+        <div title="won projects on record">${u.wins || 0} won</div></div>
+    </div>`).join("") : `<div class="muted">None yet</div>`;
+  document.querySelectorAll(".u").forEach(el => el.onclick = () => select(el.dataset.u));
+}
+
+$("#addBtn").onclick = async () => {
+  const username = $("#uname").value.trim();
+  if (!username) return;
+  $("#addBtn").disabled = true; $("#msg").textContent = "";
+  $("#addBtn").textContent = "Fetching bids…";
+  try {
+    const r = await api("/api/users", { method: "POST", body: JSON.stringify({ username }) });
+    $("#uname").value = "";
+    await loadUsers(); select(r.username);
+  } catch (e) { $("#msg").textContent = e.message; }
+  $("#addBtn").disabled = false; $("#addBtn").textContent = "Track";
+};
+$("#uname").onkeydown = e => { if (e.key === "Enter") $("#addBtn").click(); };
+
+const RANGES = [["today", "Today"], ["yesterday", "Yesterday"], ["this_week", "This week"],
+                ["last_week", "Last week"], ["all", "All 14 days"]];
+let range = "today", dayFilter = "";
+const VIEWS = ["dashboard", "bids", "wins", "earners"];
+let view = VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : "dashboard";
+function showView(v) {
+  view = v;
+  document.querySelectorAll("#viewTabs button").forEach(b => b.classList.toggle("on", b.dataset.view === v));
+  document.querySelectorAll(".view").forEach(s => s.hidden = s.dataset.view !== v);
+  history.replaceState(null, "", location.search + "#" + v);
+  if (v === "dashboard" && chart) chart.resize();
+  if (v === "earners") loadEarners();
+}
+
+let period = "month";
+const PAY_NOTE = "Payments are dated the day the app sees them arrive; money already paid before tracking began "
+  + "is spread evenly from the project's award date to its completion (or today if still running).";
+const usd = n => "$" + Math.round(n || 0).toLocaleString("en-US");
+let platTimer = null;
+async function loadPlatform() {
+  clearTimeout(platTimer);
+  const p = period === "all" ? "year" : period;
+  const d = await api(`/api/platform?period=${p}`);
+  const st = d.status;
+  $("#platTitle").textContent = `Freelancer.com top ${d.show}`;
+  $("#platInfo").textContent = st.running ? `Updating… ${st.done}/${st.total || d.candidates}`
+    : d.updated ? `updated ${fmtTime(d.updated)}` : "";
+  $("#platRefresh").disabled = st.running;
+  $("#platNote").textContent = (period === "all" ? "All time isn't available platform-wide: showing the last 12 months. " : "")
+    + `Ranks Freelancer.com's top ${d.candidates} freelancers (by Freelancer's own ranking) by money paid to them in USD, `
+    + "Refreshed once a day. " + PAY_NOTE;
+  const max = Math.max(1, ...d.rows.map(r => r.earned_usd));
+  $("#platRows").innerHTML = d.rows.length ? d.rows.map((r, i) => `<tr>
+    <td class="rank">${i + 1}</td>
+    <td><a href="https://www.freelancer.com/u/${esc(r.username)}" target="_blank"><b>${esc(r.username)}</b></a>
+      <div class="muted">${esc(r.country || "")}${r.reviews ? ` · ${r.reviews.toLocaleString("en-US")} reviews` : ""}</div></td>
+    <td><b>${usd(r.earned_usd)}</b><div class="bar" style="width:${(r.earned_usd / max * 100).toFixed(1)}%"></div></td>
+    <td>${r.won}</td>
+    <td>${usd(r.earned_usd / Math.max(1, r.won))}</td>
+    <td>${r.top ? `<a href="${esc(r.top.url)}" target="_blank">${esc(r.top.title)}</a><div class="muted">${usd(r.top.usd)}</div>` : `<span class="muted">–</span>`}</td>
+    <td>${r.tracked ? `<span class="muted">tracked</span>`
+      : `<button class="admin-only track-btn" data-u="${esc(r.username)}">Track</button>`}</td>
+  </tr>`).join("") : `<tr><td colspan="7" class="empty">${st.running
+      ? "Collecting data from Freelancer.com… this takes a few minutes the first time."
+      : st.error ? "Couldn't load: " + esc(st.error) : "No data yet."}</td></tr>`;
+  document.querySelectorAll("#platRows .track-btn").forEach(b => b.onclick = async () => {
+    b.disabled = true; b.textContent = "Tracking…";
+    try {
+      await api("/api/users", { method: "POST", body: JSON.stringify({ username: b.dataset.u }) });
+      loadUsers(); loadEarners();
+    } catch (e) { alert(e.message); b.disabled = false; b.textContent = "Track"; }
+  });
+  if (st.running && view === "earners") platTimer = setTimeout(loadPlatform, 5000);
+}
+
+async function loadEarners() {
+  document.querySelectorAll("#periodTabs button").forEach(b => b.classList.toggle("on", b.dataset.p === period));
+  $("#payNote").textContent = PAY_NOTE;
+  loadPlatform();
+  const d = await api(`/api/leaderboard?period=${period}`);
+  const max = Math.max(1, ...d.rows.map(r => r.earned_usd));
+  $("#earnTotal").textContent = `Total ${usd(d.rows.reduce((a, r) => a + r.earned_usd, 0))}`;
+  $("#earnRows").innerHTML = d.rows.map((r, i) => `<tr class="${r.username === current ? "me" : ""}">
+    <td class="rank">${r.earned_usd ? i + 1 : "–"}</td>
+    <td><span class="linkish" data-u="${esc(r.username)}">${esc(r.username)}</span><div class="muted">${esc(r.country || "")}</div></td>
+    <td><b>${usd(r.earned_usd)}</b><div class="bar" style="width:${(r.earned_usd / max * 100).toFixed(1)}%"></div></td>
+    <td>${r.won}</td>
+    <td>${r.paid_projects ? usd(r.earned_usd / r.paid_projects) : `<span class="muted">–</span>`}</td>
+    <td>${r.in_progress || 0}</td>
+    <td>${r.top ? `<a href="${esc(r.top.url)}" target="_blank">${esc(r.top.title)}</a><div class="muted">${usd(r.top.usd)}</div>` : `<span class="muted">–</span>`}</td>
+  </tr>`).join("");
+  document.querySelectorAll("#earnRows .linkish").forEach(el => el.onclick = () => { view = "dashboard"; select(el.dataset.u); });
+}
+
+async function select(username) {
+  current = username; range = "today"; dayFilter = ""; winTotal = null; winRows = []; winFilter = "all";
+  $("#main").innerHTML = `
+    <div class="row">
+      <h2 style="margin:0">${esc(username)}
+        <a class="muted" target="_blank" href="https://www.freelancer.com/u/${esc(username)}">profile ↗</a></h2>
+      <div><span class="muted" id="lastSync"></span>
+        <button id="syncBtn" class="admin-only">Sync now</button> <button id="delBtn" class="admin-only">Untrack</button></div>
+    </div>
+    <nav class="viewtabs" id="viewTabs">
+      <button data-view="dashboard">Dashboard</button>
+      <button data-view="bids">Bid projects<span class="n" id="bidsN"></span></button>
+      <button data-view="wins">Won projects<span class="n" id="winsN"></span></button>
+      <button data-view="earners">Top earners</button>
+    </nav>
+    <section class="view" data-view="dashboard">
+    <div class="tiles" id="tiles"></div>
+    <div class="card" style="margin-bottom:14px">
+      <div class="row"><b>Bids per day <span class="muted" id="dayStart"></span></b><span class="muted">Click a bar to see that day's bids</span></div>
+      <canvas id="chart" height="80"></canvas>
+    </div>
+    </section>
+    <section class="view" data-view="bids">
+    <div class="card">
+      <div class="row">
+        <div class="tabs" id="rangeTabs">
+          ${RANGES.map(([r, label]) => `<button data-r="${r}">${label}</button>`).join("")}
+          <select id="dayPick"><option value="">Pick a day…</option></select>
+        </div>
+        <span class="muted" id="bidCount"></span>
+      </div>
+      <div class="muted" id="filterLabel" style="margin-bottom:8px"></div>
+      <div class="scroll"><table>
+        <thead><tr><th>Submitted</th><th>Project</th><th>Bid</th><th>Budget</th><th>Country</th><th>Days</th><th>Skills</th><th>Status</th></tr></thead>
+        <tbody id="bidRows"></tbody>
+      </table></div>
+    </div>
+    </section>
+    <section class="view" data-view="wins">
+    <div class="card">
+      <div class="row">
+        <div class="tabs" id="winTabs">
+          <button data-w="all">All</button><button data-w="awarded">Accepted</button><button data-w="pending">Awaiting acceptance</button>
+        </div>
+        <span class="muted">Awaiting first, then newest award · times in JST</span></div>
+      <div class="scroll"><table>
+        <thead><tr><th>Awarded</th><th>Project</th><th>Posted</th><th>Bid placed</th>
+          <th title="From project posted to awarded">Time to award</th><th>Bid</th><th>Client</th><th>Status</th></tr></thead>
+        <tbody id="winRows"></tbody>
+      </table></div>
+    </div>
+    </section>
+    <section class="view" data-view="earners">
+    <div class="row">
+      <div class="tabs" id="periodTabs">
+        <button data-p="week">Last 7 days</button><button data-p="month">Last 30 days</button>
+        <button data-p="3m">Last 3 months</button><button data-p="6m">Last 6 months</button>
+        <button data-p="year">Last 12 months</button><button data-p="all">All time</button>
+      </div>
+    </div>
+    <div class="card" style="margin-bottom:14px">
+      <div class="row"><b id="platTitle">Freelancer.com top earners</b>
+        <span><span class="muted" id="platInfo"></span>
+          <button id="platRefresh" class="admin-only" style="margin-left:8px">Refresh now</button></span></div>
+      <div class="muted" style="margin-bottom:8px" id="platNote"></div>
+      <div class="scroll" style="max-height:none"><table>
+        <thead><tr><th>#</th><th>Freelancer</th><th style="min-width:200px">Earned (USD)</th><th>Projects won</th>
+          <th>Avg per project</th><th title="Largest single project paid in the last 12 months">Biggest payment (12 mo)</th><th></th></tr></thead>
+        <tbody id="platRows"></tbody>
+      </table></div>
+    </div>
+    <div class="card">
+      <div class="row"><b>Your tracked freelancers</b><span class="muted" id="earnTotal"></span></div>
+      <div class="muted" style="margin-bottom:8px">All tracked freelancers, ranked by money paid to them (USD) on projects awarded in this period.
+        <span id="payNote"></span></div>
+      <div class="scroll"><table>
+        <thead><tr><th>#</th><th>Freelancer</th><th style="min-width:200px">Earned (USD)</th><th>Projects won</th>
+          <th>Avg per paid project</th><th>In progress</th><th>Biggest payment</th></tr></thead>
+        <tbody id="earnRows"></tbody>
+      </table></div>
+    </div>
+    </section>`;
+  document.querySelectorAll("#periodTabs button").forEach(b => b.onclick = () => { period = b.dataset.p; loadEarners(); });
+  $("#platRefresh").onclick = async () => {
+    try { await api("/api/platform/refresh", { method: "POST" }); } catch (e) { alert(e.message); }
+    loadPlatform();
+  };
+  document.querySelectorAll("#viewTabs button").forEach(b => b.onclick = () => showView(b.dataset.view));
+  document.querySelectorAll("#winTabs button").forEach(b => b.onclick = () => { winFilter = b.dataset.w; renderWins(); });
+  showView(view);
+  $("#syncBtn").onclick = async () => {
+    $("#syncBtn").disabled = true; $("#syncBtn").textContent = "Syncing…";
+    try { await api(`/api/users/${encodeURIComponent(current)}/sync`, { method: "POST" }); }
+    catch (e) { alert(e.message); }
+    $("#syncBtn").disabled = false; $("#syncBtn").textContent = "Sync now";
+    loadUsers(); loadStats(); loadBids(); loadWins();
+  };
+  $("#delBtn").onclick = async () => {
+    if (!confirm(`Stop tracking ${current} and delete stored bids?`)) return;
+    await api(`/api/users/${encodeURIComponent(current)}`, { method: "DELETE" });
+    current = null; $("#main").innerHTML = `<div class="card empty">Select a freelancer.</div>`; loadUsers();
+  };
+  document.querySelectorAll("#rangeTabs button").forEach(b => b.onclick = () => setRange(b.dataset.r));
+  $("#dayPick").onchange = e => e.target.value ? setDay(e.target.value) : setRange("today");
+  loadUsers(); loadStats(); loadBids(); loadWins();
+}
+
+const fmtDur = s => {
+  if (s == null || s < 0) return "";
+  const d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60);
+  return d ? `${d}d ${h}h` : h ? `${h}h ${m}m` : `${m}m`;
+};
+// Compact JST time for the wins table: "11/26 06:43", with the year only if it's not this year
+const fmtShort = t => {
+  const p = Object.fromEntries(new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Tokyo", year: "numeric",
+    month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" })
+    .formatToParts(new Date(t * 1000)).map(x => [x.type, x.value]));
+  const thisYear = new Date().toLocaleString("en-US", { timeZone: "Asia/Tokyo", year: "numeric" });
+  return `${p.year !== thisYear ? p.year + "/" : ""}${p.month}/${p.day} ${p.hour}:${p.minute}`;
+};
+const label = s => esc(String(s || "").replace(/_/g, " "));
+
+async function loadWins() {
+  winRows = await api(`/api/users/${encodeURIComponent(current)}/wins`);
+  const waiting = winRows.filter(w => w.award_status === "pending").length;
+  winTotal = winRows.length;
+  $("#winsN").textContent = waiting ? `${winTotal} · ${waiting} awaiting` : winTotal;
+  if ($("#winTile")) $("#winTile").innerHTML = winTile();
+  renderWins();
+}
+const winTile = () => {
+  const waiting = winRows.filter(w => w.award_status === "pending").length;
+  return `${winTotal ?? "…"}${waiting ? ` <span class="pill wait" style="font-size:12px;vertical-align:middle">${waiting} awaiting</span>` : ""}`;
+};
+
+function renderWins() {
+  const n = st => winRows.filter(w => st === "all" || w.award_status === st).length;
+  document.querySelectorAll("#winTabs button").forEach(b => {
+    b.classList.toggle("on", b.dataset.w === winFilter);
+    b.textContent = `${{ all: "All", awarded: "Accepted", pending: "Awaiting acceptance" }[b.dataset.w]} (${n(b.dataset.w)})`;
+  });
+  const rows = winRows.filter(w => winFilter === "all" || w.award_status === winFilter);
+  $("#winRows").innerHTML = rows.length ? rows.map(w => `<tr class="${w.award_status === "pending" ? "waiting" : ""}">
+    <td style="white-space:nowrap">${w.time_awarded ? fmtShort(w.time_awarded) : ""}</td>
+    <td style="min-width:240px"><a href="${esc(w.url)}" target="_blank">${esc(w.title || w.project_id)}</a>
+      ${w.hireme ? `<span class="pill" title="Direct hire: client invited this freelancer">Hire me</span>` : ""}
+      <div class="muted skills" title="${esc(w.skills || "")}">${esc(w.skills || "")}</div></td>
+    <td style="white-space:nowrap">${w.project_posted ? fmtShort(w.project_posted) : ""}</td>
+    <td style="white-space:nowrap" class="muted">${w.bid_submitted ? fmtShort(w.bid_submitted) : ""}</td>
+    <td style="white-space:nowrap">${fmtDur(w.time_awarded - w.project_posted)}</td>
+    <td style="white-space:nowrap">${w.amount ? `${esc(w.amount)} ${esc(w.currency || "")}` : `<span class="muted">${w.sealed ? "sealed" : "hidden"}</span>`}${w.amount && w.amount_usd && w.currency !== "USD" ? `<div class="muted">≈ $${w.amount_usd}</div>` : ""}${w.type === "hourly" ? `<div class="muted">/hr</div>` : ""}</td>
+    <td style="white-space:nowrap" title="${esc(w.city || "")}">${w.country ? esc(w.country) : `<span class="muted">${w.country === "" ? "Unknown" : "…"}</span>`}</td>
+    <td>${w.award_status === "pending"
+      ? `<span class="pill wait" title="Client awarded the project; freelancer hasn't accepted yet">awaiting acceptance</span>`
+      : `<span class="pill">${label(w.work_status)}</span>
+         <div class="muted" style="white-space:nowrap">${label(w.paid_status)}</div>`}</td>
+  </tr>`).join("") : `<tr><td colspan="8" class="empty">No projects here.</td></tr>`;
+}
+
+function highlight() {
+  const on = dayFilter ? "" : range;
+  document.querySelectorAll(".tile, #rangeTabs button")
+    .forEach(t => t.classList.toggle("on", t.dataset.r === on));
+  $("#dayPick").value = dayFilter;
+}
+function setRange(r) { range = r; dayFilter = ""; highlight(); loadBids(); }
+function setDay(day) { dayFilter = day; highlight(); loadBids(); }
+function openBids(r, day) { day ? setDay(day) : setRange(r); showView("bids"); }
+
+async function loadStats() {
+  const d = await api(`/api/users/${encodeURIComponent(current)}/stats`);
+  const c = d.counts;
+  $("#bidsN").textContent = c.total;
+  $("#dayStart").textContent = "· day = 05:00 → 05:00 JST";
+  $("#lastSync").textContent = d.user.last_sync ? `synced ${fmtTime(d.user.last_sync)}` : "";
+  const val = { today: c.today, yesterday: c.yesterday, this_week: c.this_week,
+                last_week: c.last_week, all: c.total };
+  $("#tiles").innerHTML = RANGES.map(([r, label]) => `
+    <div class="card tile ${!dayFilter && r === range ? "on" : ""}" data-r="${r}">
+      <div class="muted">${label}</div><div class="v">${val[r] ?? 0}</div></div>`).join("");
+  $("#tiles").insertAdjacentHTML("beforeend", `
+    <div class="card tile" data-goto="wins"><div class="muted">Won projects</div><div class="v" id="winTile">${winTile()}</div></div>`);
+  document.querySelectorAll(".tile").forEach(t => t.onclick = () =>
+    t.dataset.goto ? showView(t.dataset.goto) : openBids(t.dataset.r));
+  const fmtDay = s => new Date(s + "T00:00Z").toLocaleDateString(undefined,
+    { timeZone: "UTC", weekday: "short", month: "short", day: "numeric" });
+  $("#dayPick").innerHTML = `<option value="">Pick a day…</option>` + [...d.series].reverse()
+    .map(r => `<option value="${r.day}">${fmtDay(r.day)} — ${r.bids} bids</option>`).join("");
+  highlight();
+
+  const days = d.series.map(r => r.day), values = d.series.map(r => r.bids);
+  const labels = days.map(s => new Date(s + "T00:00Z")
+    .toLocaleDateString(undefined, { timeZone: "UTC", weekday: "short", day: "numeric" }));
+  if (chart) chart.destroy();
+  chart = new Chart($("#chart"), {
+    type: "bar",
+    data: { labels, datasets: [{ label: "Bids", data: values, backgroundColor: css("--bar") }] },
+    options: {
+      plugins: { legend: { display: false },
+        tooltip: { callbacks: {
+          title: items => { const s = days[items[0].dataIndex];
+            return `${s} 05:00 → ${nextDay(s)} 05:00 JST`; },
+          afterLabel: c => `avg bid: ~$${d.series[c.dataIndex].avg_usd ?? "?"} USD` } } },
+      scales: { y: { beginAtZero: true, ticks: { precision: 0 }, grid: { color: css("--line") } },
+                x: { grid: { color: css("--line") } } },
+      onClick: (_, els) => {
+        if (els.length) openBids(null, days[els[0].index]);
+      },
+    },
+  });
+}
+
+async function loadBids() {
+  const p = new URLSearchParams({ limit: 5000 });
+  if (dayFilter) p.set("day", dayFilter); else if (range !== "all") p.set("range", range);
+  const rows = await api(`/api/users/${encodeURIComponent(current)}/bids?${p}`);
+  $("#filterLabel").textContent = window_(dayFilter, range);
+  $("#bidCount").textContent = `${rows.length} bids`;
+  $("#bidRows").innerHTML = rows.map(b => `<tr>
+    <td style="white-space:nowrap">${fmtTime(b.time_submitted)}</td>
+    <td><a href="${esc(b.url)}" target="_blank">${esc(b.title || b.project_id)}</a></td>
+    <td style="white-space:nowrap">${b.sealed && !b.amount ? "sealed" : esc(b.amount)} ${esc(b.currency || "")}${b.amount_usd && b.currency !== "USD" ? `<div class="muted">≈ $${b.amount_usd}</div>` : ""}</td>
+    <td style="white-space:nowrap" class="muted">${b.budget_min ?? ""}${b.budget_max ? "–" + b.budget_max : ""} ${b.type === "hourly" ? "/hr" : ""}</td>
+    <td style="white-space:nowrap" title="${esc(b.city || "")}">${b.country ? esc(b.country) : `<span class="muted">${b.country === "" ? "Unknown" : "…"}</span>`}</td>
+    <td>${esc(b.period ?? "")}</td>
+    <td class="muted">${esc(b.skills || "")}</td>
+    <td>${b.award_status ? `<span class="pill">${esc(b.award_status)}</span>` : esc(b.project_status || "")}</td>
+  </tr>`).join("");
+}
+
+api("/api/me").then(me => {
+  document.body.classList.toggle("viewer", me.role !== "admin");
+  if (me.login) {
+    $("#logoutBtn").style.display = "";
+    $("#roleTag").textContent = me.role === "admin" ? "Admin" : "View only";
+  }
+}).catch(() => {});
+
+loadUsers().then(() => {  // open ?u=username directly, or the first tracked user
+  const u = new URLSearchParams(location.search).get("u") || document.querySelector(".u")?.dataset.u;
+  if (u) select(u);
+});
+</script>
+</body>
+</html>
