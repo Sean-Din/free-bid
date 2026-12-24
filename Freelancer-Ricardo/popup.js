@@ -112,7 +112,7 @@ $('capture').onclick = async () => {
 
 
 // ---------------- auto bot + MMS ----------------
-const BOT_DEFAULTS = { botOn: false, mmsOn: true, minFixedUsd: 260, minHourlyUsd: 16, allowCountries: FBAFilters.DEFAULT_COUNTRIES, skipCurrencies: FBAFilters.DEFAULT_CURRENCIES, skipWords: FBAFilters.DEFAULT_SKIP_WORDS, keywords: '', pauseMin: 2, pauseMax: 5, checkEverySec: 5, detectMode: 'live', watchUrl: 'https://www.freelancer.com/search/projects' };
+const BOT_DEFAULTS = { botOn: false, mmsOn: true, minFixedUsd: 260, minHourlyUsd: 16, allowCountries: FBAFilters.DEFAULT_COUNTRIES, skipCurrencies: FBAFilters.DEFAULT_CURRENCIES, skipWords: FBAFilters.DEFAULT_SKIP_WORDS, keywords: '', pauseMin: 2, pauseMax: 5, checkEverySec: 5, detectMode: 'relay', watchUrl: 'https://www.freelancer.com/search/projects' };
 const botFields = ['minFixedUsd', 'minHourlyUsd', 'pauseMin', 'pauseMax', 'checkEverySec', 'allowCountries', 'skipCurrencies', 'skipWords', 'keywords', 'detectMode', 'watchUrl'];
 const showMode = () => { $('timerOpts').style.display = $('detectMode').value === 'timer' ? '' : 'none'; };
 

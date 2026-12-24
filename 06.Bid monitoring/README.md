@@ -3,20 +3,6 @@
 Track Freelancer.com freelancers by username: see the projects they bid on (with links)
 and how many bids they submitted today, yesterday, this week and last week (last 14 days kept).
 
-It also lists every project they **won** (accepted) or were awarded but **haven't accepted yet**: when the project was posted, when it was awarded,
-how long that took, the bid, the client's country, and work / payment status. Wins are kept
-for all time (not limited by `KEEP_DAYS`) and refreshed on every sync.
-
-The **Top earners** tab ranks all tracked freelancers by money paid to them (USD) over the
-last 7 days / 30 days / 3 months / 6 months / 12 months / all time. Freelancer's API gives each
-project's paid total but not payment dates, so the app records the total at every refresh and
-counts any increase on the day it sees it (`payments` table). Money already paid before the app
-first saw a project is spread evenly from its award date to its completion date (or today if it is
-still running).
-It also shows the **Freelancer.com top 30**: once a day the app takes the top `PLATFORM_CANDIDATES`
-(default 500) freelancers from Freelancer's directory ranking and totals what each was paid in the
-last 7 days / 30 days / 3 months / 6 months / 12 months. Admins can press **Refresh now** (takes about an hour).
-
 ## Run
 
 ```bash
@@ -28,7 +14,7 @@ last 7 days / 30 days / 3 months / 6 months / 12 months. Admins can press **Refr
 Cron starts it at boot and checks every 5 minutes that it is still running
 (`crontab -l` to see). Log: `bid-monitor.log`.
 
-Shared URL: http://2.24.128.76:8000 — log in with:
+Shared URL: http://31.132.61.107:8000 — log in with:
 - `VIEW_PASSWORD`: view only (give this to others)
 - `ADMIN_PASSWORD`: can also Track / Untrack / Sync (keep for yourself)
 
@@ -50,3 +36,48 @@ No packages to install, only Python 3 standard library.
 | `TZ_HOURS` / `DAY_START_HOUR` | 9 / 5 | A "day" = 05:00 → 05:00 JST |
 
 Data is stored in `bids.db` (SQLite). Never share `.env`.
+
+---
+
+# Project Alert (Telegram)
+
+`project_alert.py` checks Freelancer.com every 15 seconds for newly posted projects and sends each one
+to Telegram. It is separate from the Bid Monitor and uses the same `.env`.
+
+1. In Telegram, message **@BotFather** → `/newbot` → copy the bot token.
+2. Send any message to your new bot, then open
+   `https://api.telegram.org/bot<TOKEN>/getUpdates` and copy `"chat":{"id": ...}`.
+3. Add to `.env`:
+   ```
+   TELEGRAM_BOT_TOKEN=123456:ABC...
+   TELEGRAM_CHAT_ID=123456789
+   ALERT_TOKEN=...   # token from a FREELANCER account: needed to show client usernames
+   ```
+4. `python3 project_alert.py --send-test` (sends one message), then `./alert.sh` to run it.
+   For cron: `@reboot` and `*/5 * * * *` → `"/home/hiroshi/Documents/06.Bid monitoring/alert.sh"`.
+
+`./alert.sh stop` / `./alert.sh restart`. Log: `project-alert.log`. On the first run it only records
+the projects that are already open; after that, every new project is sent.
+
+Optional filters in `.env` (empty = send everything):
+
+| Key | Example | Meaning |
+|---|---|---|
+| `ALERT_SKILLS` | `Python,Web Scraping` | Only projects with at least one of these skills |
+| `ALERT_KEYWORDS` | `scraper,bot` | Only if the title/description contains one |
+| `ALERT_MIN_BUDGET` | `50` | Skip fixed projects whose max budget is below this (project's own currency) |
+| `ALERT_MIN_HOURLY` | `0` | Same for hourly rates |
+| `ALERT_CURRENCIES` | `USD,CAD,EUR` | Only projects in these currencies (empty = all) |
+| `ALERT_SKIP_CURRENCIES` | `INR` | Skip projects in these currencies |
+| `ALERT_MIN_USD` | `100` | Budget maximum in USD at least this much |
+| `ALERT_COUNTRIES` | `US,CA,GB` | Only clients from these countries (empty = all) |
+| `ALERT_SKIP_COUNTRIES` | `IN,PK` | Skip clients from these countries |
+| `ALERT_MAX_REPEATS` | `2` | Same title + client country posted more often than this in 7 days is skipped |
+| `ALERT_SWEEP_MINUTES` | `30` | Re-check the latest 100 projects and send any missed (0 = off) |
+| `ALERT_SWEEP_MAX_AGE_MIN` | `120` | The catch-up only sends projects newer than this |
+| `ALERT_STATUS_MINUTES` | `10` | No alert for this long -> send a "bot running" status message (0 = off) |
+| `ALERT_SKIP_CATEGORIES` | `Writing & Content` | Skip if `ALERT_CATEGORY_SHARE` (0.5 = half) or more of the skills are in these categories |
+| `ALERT_EXCLUDE_TITLE` | `translate,writer` | Skip if the title contains one of these |
+| `ALERT_BEGINNER_COUNTRIES` / `ALERT_BEGINNER_WORDS` | `GB` / `beginner,fresher` | Skip design projects from these countries that ask for beginners |
+| `ALERT_POLL_SECONDS` | `15` | How often to check (min 10) |
+| `ALERT_MAX_AGE_MIN` | `15` | Skip projects posted longer ago than this (old ones re-appearing) |

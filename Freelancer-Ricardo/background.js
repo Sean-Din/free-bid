@@ -55,6 +55,9 @@ function remoteSession(pagePort, relay) {
       try {
         const h = await relayJson(relay, '/api/health');
         lines.push('✓ Relay reachable, token OK');
+        if (!h.search) lines.push('✗ This relay is an old version without project search. Update it on the VPS.');
+        else if (!h.search.hasKey) lines.push('✗ The relay has no Freelancer API key (freelancer-token.txt), so it cannot search for projects.');
+        else lines.push(h.search.error ? '✗ Project search: ' + h.search.error : '✓ Project search is ready on the relay');
         if (h.b1Online) { lines.push('✓ B1 on the VPS is connected to the relay'); ok = true; }
         else lines.push('✗ B1 is not connected to the relay. On the VPS: Chrome must be running with B1, with the pairing code saved in the B1 popup.');
       } catch (e) { lines.push('✗ ' + e.message); }

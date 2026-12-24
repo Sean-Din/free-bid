@@ -13,3 +13,9 @@ token.txt
 __pycache__/
 .venv/
 node_modules/
+freelancer-token.txt
+dashboard.json
+search-settings.json
+
+# local backups
+backup-*/

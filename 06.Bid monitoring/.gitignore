@@ -5,3 +5,7 @@ __pycache__/
 app.pid
 .run.lock
 bid-monitor.log
+alerts.db
+alert.pid
+.alert.lock
+project-alert.log

@@ -9,13 +9,17 @@
 //   B1  POST /api/jobs/:id/status     {status}
 //   B1  POST /api/jobs/:id/result     {bid} | {error}
 //   B2  POST /api/jobs/:id/cancel     (B2 stopped waiting; a queued job is dropped)
-//   any GET  /api/health                                -> {ok, b1Online, b1LastSeenSec, queued}
+//   B2  POST /api/projects/next       {jobs, query, filters, startedAt, run, after} (long-poll 25 s)
+//                                     -> {run, after, projects, filtered, error}: found and filtered by search.js
+//   any GET  /api/health                                -> {ok, b1Online, b1LastSeenSec, queued, search}
+//   browser GET /                                      -> dashboard (dashboard.js, needs its own password)
 // state: queued -> working -> done | error
 
 const http = require('http');
 const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
+const search = require('./search.js');
 
 const PORT = Number(process.env.PORT) || 8787;
 const HOST = process.env.HOST || '0.0.0.0';
@@ -35,6 +39,7 @@ if (!TOKEN) {
 const BUSY_STATUS = 'Waiting for B1 (busy with another bid)…';
 const jobs = new Map();     // id -> job
 const queue = [];           // ids waiting for B1
+const history = [];         // last bids for the dashboard, newest first
 const jobWaiters = new Map(); // id -> Set(fn)
 const workerWaiters = new Set();
 let b1LastSeen = 0;
@@ -122,17 +127,30 @@ function authorized(req) {
   return got.length === want.length && crypto.timingSafeEqual(got, want);
 }
 
+const showDashboard = require('./dashboard.js')({
+  port: PORT, token: TOKEN, readBody,
+  status: () => ({
+    // B1 does not poll while it writes a bid, so a bid in progress also counts as connected
+    aiOnline: [...jobs.values()].some((x) => x.state === 'working') || (b1LastSeen > 0 && now() - b1LastSeen < 70000),
+    queued: queue.length, search: search.health(), projects: search.recent(),
+    jobs: history.map((j) => ({ t: j.created, title: j.title, url: j.url, state: j.state, status: j.status, error: j.error, profile: j.state === 'done' ? oneLine(profileLines(j.bid).split('\n')[0]) : '' }))
+  })
+});
+
 const server = http.createServer(async (req, res) => {
   if (req.method === 'OPTIONS') return send(res, 204);
   const url = new URL(req.url, 'http://x');
   const p = url.pathname.replace(/\/+$/, '');
-  if (!p.startsWith('/api/')) return send(res, 404, { error: 'not found' });
+  if (!p.startsWith('/api/')) {
+    try { if (await showDashboard(req, res, p)) return; } catch (e) { return send(res, 400, { error: String(e.message || e) }); }
+    return send(res, 404, { error: 'not found' });
+  }
   if (!authorized(req)) return send(res, 401, { error: 'Wrong relay token' });
 
   try {
     if (req.method === 'GET' && p === '/api/health') {
       const age = b1LastSeen ? Math.round((now() - b1LastSeen) / 1000) : null;
-      return send(res, 200, { ok: true, b1Online: age !== null && age < 70, b1LastSeenSec: age, queued: queue.length });
+      return send(res, 200, { ok: true, b1Online: age !== null && age < 70, b1LastSeenSec: age, queued: queue.length, search: search.health() });
     }
 
     if (req.method === 'POST' && p === '/api/jobs') {
@@ -142,11 +160,19 @@ const server = http.createServer(async (req, res) => {
       const j = { id: crypto.randomBytes(16).toString('hex'), text, state: 'queued', status: busyNow ? BUSY_STATUS : 'Waiting for B1 on the VPS…', bid: null, error: null, version: 1, created: now(), updated: now() };
       j.title = field(text, 'Project title'); j.url = field(text, 'URL');
       jobs.set(j.id, j);
+      history.unshift(j); history.length = Math.min(history.length, 50);
       queue.push(j.id);
       record(j, 'created', field(text, 'Budget') && 'Budget: ' + field(text, 'Budget'));
       const w = [...workerWaiters][0];
       if (w) w();
       return send(res, 200, { id: j.id });
+    }
+
+    if (req.method === 'POST' && p === '/api/projects/next') {
+      const body = await readBody(req);
+      const cancel = search.next(body, WAIT_MS, (r) => send(res, 200, r));
+      res.on('close', cancel);
+      return;
     }
 
     let m;
@@ -208,5 +234,6 @@ const server = http.createServer(async (req, res) => {
 
 server.listen(PORT, HOST, () => {
   console.log(`Bid Assistant relay listening on http://${HOST}:${PORT}`);
+  console.log(`Dashboard: http://${HOST === '0.0.0.0' ? 'SERVER-IP' : HOST}:${PORT}/`);
   console.log(`Token: ${process.env.RELAY_TOKEN ? '(from RELAY_TOKEN)' : TOKEN + '  (saved in relay/token.txt)'}`);
 });

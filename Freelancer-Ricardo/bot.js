@@ -1,8 +1,9 @@
 // B2 background: auto-bid bot + message monitor (MMS).
 // Loaded by background.js with importScripts('bot.js').
 //
-// Both read Freelancer's own API through an open freelancer.com tab
-// (same-origin, uses your login), and report to Telegram via tgSend() from background.js.
+// New projects come from the relay server, which searches Freelancer with your API key and filters them.
+// Messages are read through an open freelancer.com tab (same-origin, uses your login).
+// Both report to Telegram via tgSend() from background.js.
 
 const BOT_DEFAULTS = {
   botOn: false,
@@ -17,11 +18,12 @@ const BOT_DEFAULTS = {
   pauseMax: 5,
   maxAgeMin: 30,         // ignore projects posted longer ago than this
   checkEverySec: 5,      // timer mode: how often to look for new projects
-  detectMode: 'live',    // 'live' = Freelancer's real-time feed (no timer), 'timer' = check every N s
+  detectMode: 'relay',   // 'relay' = the relay server searches, 'live' = Freelancer's real-time feed, 'timer' = check every N s
   watchUrl: 'https://www.freelancer.com/search/projects'
 };
 const getBot = () => chrome.storage.sync.get(BOT_DEFAULTS);
-const F = FBAFilters; // filters.js
+const F = FBAFilters; // filters.js (the relay uses the same file)
+const { num, toUsdRate, budgetResult, apiBudget } = F;
 const local = (k) => chrome.storage.local.get(k);
 const setLocal = (o) => chrome.storage.local.set(o);
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -125,12 +127,6 @@ async function api(path) {
 }
 
 // ---------------- helpers ----------------
-const usd = (amount, currency) => {
-  if (amount == null) return null;
-  const rate = toUsdRate(currency && currency.code, currency && currency.exchange_rate);
-  return rate ? amount * rate : null;
-};
-const projectUrl = (p) => 'https://www.freelancer.com/projects/' + (p.seo_url || p.id);
 const countryOf = (users, id) => {
   const u = users && (users[id] || users[String(id)]);
   return (u && u.location && u.location.country && u.location.country.name) || '';
@@ -221,7 +217,7 @@ async function checkMessages() {
 // ---------------- bot: find projects ----------------
 async function findProjects(cfg) {
   const q = cfg.keywords.trim() ? '&query=' + encodeURIComponent(cfg.keywords.trim()) : '';
-  const r = await api('/api/projects/0.1/projects/active/?limit=50&sort_field=time_submitted&reverse_sort=true&compact=true&job_details=true&user_details=true&user_country_details=true&full_description=false' + q);
+  const r = await api('/api/projects/0.1/projects/active/?limit=50&sort_field=time_submitted&compact=true&job_details=true&owner_info=true&user_details=true&user_country_details=true&full_description=true' + q);
   const projects = (r.result && r.result.projects) || [];
   const users = (r.result && r.result.users) || {};
   const { botSeen = [], botStartedAt = Date.now(), botBaseline = false } = await local(['botSeen', 'botStartedAt', 'botBaseline']);
@@ -236,29 +232,101 @@ async function findProjects(cfg) {
     return [];
   }
 
-  const picked = [];
-  let counted = 0;
-  for (const p of projects) {
-    if (seen.has(p.id)) continue;
-    seen.add(p.id);
-    // posted before Start (when Freelancer tells us the time) -> old
-    if (p.time_submitted && p.time_submitted * 1000 < botStartedAt - 60000) continue;
-    counted++;
-    const hourly = p.type === 'hourly';
-    const word = F.skipWordHit([p.title, p.preview_description].filter(Boolean).join('\n'), cfg.skipWords);
-    if (word) { await log(`Filtered: ${p.title} — skip word "${word}"`); continue; }
-    const b = apiBudget(p);
-    if (F.currencySkipped(b.code, cfg.skipCurrencies)) { await log(`Filtered: ${p.title} — ${b.code} project`); continue; }
-    const max = b.usdMax;
-    const min = hourly ? cfg.minHourlyUsd : cfg.minFixedUsd;
-    if (max == null || max <= min) { await log(`Filtered: ${p.title} — budget ${b.text}${hourly ? '/h' : ''} (need over $${min}${hourly ? '/h' : ''})`); continue; }
-    const country = countryOf(users, p.owner_id);
-    if (F.countryAllowed(country, cfg.allowCountries) === false) { await log(`Filtered: ${p.title} — client from ${country} (not an allowed country)`); continue; }
-    picked.push({ id: p.id, title: p.title, url: projectUrl(p), hourly, usd: Math.round(max), budget: b.text + (hourly ? ' per hour' : ''), country, posted: p.time_submitted || 0 });
-  }
-  await setLocal({ botSeen: [...seen].slice(-3000) });
-  await setStatus('find', `${counted} new since start, ${picked.length} matched — last check ${new Date().toLocaleTimeString()}`);
+  const fresh = projects.filter((p) => !seen.has(p.id));
+  await setLocal({ botSeen: [...seen, ...fresh.map((p) => p.id)].slice(-3000) });
+  // posted before Start (when Freelancer tells us the time) -> old
+  const current = fresh.filter((p) => !(p.time_submitted && p.time_submitted * 1000 < botStartedAt - 60000));
+  const picked = await filterProjects(current, cfg, (p) => (p.owner_info && p.owner_info.country && p.owner_info.country.name) || countryOf(users, p.owner_id));
+  await setStatus('find', `${current.length} new, ${picked.length} matched — last check ${new Date().toLocaleTimeString()}`);
   return picked;
+}
+
+// Projects from Freelancer's API -> the ones that match the settings (timer mode; the relay does this itself).
+async function filterProjects(projects, cfg, countryFor) {
+  const picked = [];
+  for (const p of projects) {
+    const c = F.checkProject(p, countryFor(p), cfg);
+    if (c.reason) await log(`Filtered: ${p.title} — ${c.reason}`); else picked.push(c.item);
+  }
+  return picked;
+}
+
+// ---------------- relay mode: the relay server searches and filters, B2 bids ----------------
+let relaySearching = false;
+let relayPos = { run: '', after: 0, error: '' };   // where we are in the relay's list
+let skillCache = { key: null, ids: [], at: 0 };
+
+async function relaySkills(cfg) {
+  const key = cfg.watchUrl || '';
+  if (skillCache.key !== key || Date.now() - skillCache.at > 10 * 60000) skillCache = { key, ids: await jobIdsFor(cfg), at: Date.now() };
+  return skillCache.ids;
+}
+
+// The settings are edited in this popup; the relay applies them.
+const relayFilters = (cfg) => ({
+  minFixedUsd: cfg.minFixedUsd, minHourlyUsd: cfg.minHourlyUsd,
+  allowCountries: cfg.allowCountries, skipCurrencies: cfg.skipCurrencies, skipWords: cfg.skipWords
+});
+
+async function relayLoop() {
+  if (relaySearching) return;
+  relaySearching = true;
+  // Chrome stops the background after ~30 s without activity; this keeps it alive while the relay is asked
+  const awake = setInterval(() => chrome.runtime.getPlatformInfo(() => {}), 20000);
+  let lastError = '';
+  const wanted = (cfg) => cfg.botOn && cfg.detectMode === 'relay';
+  try {
+    while (true) {
+      const cfg = await settings();
+      if (!wanted(cfg) || !(await hasOpenWindow())) break;
+      try {
+        const relay = await getRelay();
+        if (!relay.relayUrl || !relay.relayToken) throw new Error('No pairing code: the relay searches for projects, so paste its code in the B2 popup.');
+        const jobs = await relaySkills(cfg);
+        const { botStartedAt = Date.now() } = await local('botStartedAt');
+        let r;
+        try {
+          r = await relayJson(relay, '/api/projects/next', {
+            method: 'POST', body: JSON.stringify({ jobs, query: cfg.keywords.trim(), filters: relayFilters(cfg), startedAt: botStartedAt, ...relayPos }), signal: AbortSignal.timeout(40000)
+          });
+        } catch (e) {
+          throw /^not found$/i.test(e.message) ? new Error('The relay is an old version without project search. Update it on the VPS.') : e;
+        }
+        if (!Array.isArray(r.filtered)) throw new Error('The relay is an old version without filters. Update it on the VPS.');
+        const after = await settings();
+        if (!wanted(after)) break;     // stopped while waiting
+        await onRelayProjects(r.projects || [], r.filtered);
+        relayPos = { run: r.run, after: r.after, error: r.error || '' };
+        if (r.error) throw new Error(r.error);
+        if (lastError) { await log('Project search: working again'); lastError = ''; }
+        await setStatus('find', `relay search (${jobs.length} skills) — last check ${new Date(r.lastOk || Date.now()).toLocaleTimeString()}`);
+      } catch (e) {
+        await setStatus('find', '✗ ' + e.message);
+        if (e.message !== lastError) { lastError = e.message; await log('Project search error: ' + e.message); }
+        await wait(5000);
+      }
+    }
+  } finally {
+    clearInterval(awake);
+    relaySearching = false;
+  }
+}
+
+// projects: matched, ready for the stack. filtered: [{id, title, reason}], only for the log.
+async function onRelayProjects(projects, filtered) {
+  if (!projects.length && !filtered.length) return;
+  const isNew = await locked(async () => {
+    const { botSeen = [], botStartedAt = Date.now() } = await local(['botSeen', 'botStartedAt']);
+    const seen = new Set(botSeen);
+    const ids = [...projects, ...filtered].map((p) => p.id).filter((id) => !seen.has(id));
+    await setLocal({ botSeen: [...botSeen, ...ids].slice(-3000) });
+    const fresh = new Set(ids);
+    // the bot may have been restarted while waiting: check the start time again
+    return (p) => fresh.has(p.id) && !(p.posted && p.posted * 1000 < botStartedAt - 60000);
+  });
+  for (const p of filtered.filter(isNew)) await log(`Filtered: ${p.title} — ${p.reason}`);
+  await stackPush(projects.filter(isNew));
+  work(); // not awaited: searching goes on while bidding
 }
 
 // ---------------- bot: bid on one project ----------------
@@ -463,38 +531,6 @@ async function updateBadge() {
   chrome.action.setBadgeBackgroundColor({ color: '#1e8e4e' });
 }
 
-// ---------------- budgets in USD ----------------
-// Freelancer's exchange rate converts the project currency to USD (multiply). Fallback if it is missing.
-const FALLBACK_TO_USD = {
-  USD: 1, AUD: 0.65, CAD: 0.73, EUR: 1.08, GBP: 1.27, NZD: 0.60, SGD: 0.74,
-  INR: 0.012, PKR: 0.0036, HKD: 0.13, JPY: 0.0067, CHF: 1.12, SEK: 0.095,
-  NOK: 0.092, DKK: 0.145, ZAR: 0.055, MXN: 0.055, BRL: 0.18, PHP: 0.017,
-  MYR: 0.22, THB: 0.028, IDR: 0.000063, AED: 0.27, SAR: 0.27
-};
-const num = (v) => { const n = typeof v === 'string' ? parseFloat(v.replace(/[^\d.]/g, '')) : v; return typeof n === 'number' && isFinite(n) && n > 0 ? n : null; };
-
-function toUsdRate(code, given) {
-  code = String(code || 'USD').toUpperCase();
-  if (code === 'USD') return 1;
-  const r = num(given);
-  const fb = FALLBACK_TO_USD[code];
-  if (r && fb && (r > fb * 2 || r < fb / 2)) {        // looks like the inverse (USD -> local)
-    const inv = 1 / r;
-    return inv < fb * 2 && inv > fb / 2 ? inv : fb;
-  }
-  return r || fb || null;
-}
-
-function budgetResult(lo, hi, code, rate) {
-  const fmt = (n) => Math.round(n).toLocaleString('en-US');
-  const usd = (n) => (n != null && rate ? n * rate : null);
-  const top = hi != null ? hi : lo;                  // always judge by the highest amount
-  const text = lo == null && hi == null ? '?' :
-    `${lo != null && hi != null && lo !== hi ? fmt(lo) + '–' + fmt(hi) : fmt(top)} ${code}` +
-    (code !== 'USD' && rate ? ` ≈ $${lo != null && hi != null && lo !== hi ? fmt(usd(lo)) + '–$' + fmt(usd(hi)) : fmt(usd(top))}` : '');
-  return { usdMax: usd(top), text, code };
-}
-
 // project data from the live feed (fields vary: numbers or text)
 function liveBudget(d) {
   const cur = d.currency || {};
@@ -504,14 +540,6 @@ function liveBudget(d) {
   const hi = his.length ? Math.max(...his) : null;
   const lo = los.length ? Math.min(...los) : null;
   return budgetResult(lo, hi != null && lo != null && hi < lo ? lo : hi, code, toUsdRate(code, cur.exchangerate != null ? cur.exchangerate : cur.exchange_rate));
-}
-
-// project data from Freelancer's projects API
-function apiBudget(p) {
-  const cur = p.currency || {};
-  const code = String(cur.code || 'USD').toUpperCase();
-  const bud = p.budget || {};
-  return budgetResult(num(bud.minimum), num(bud.maximum), code, toUsdRate(code, cur.exchange_rate));
 }
 
 // ---------------- live mode: Freelancer's real-time notification feed ----------------
@@ -700,7 +728,9 @@ async function heartbeat() {
   const cfg = await settings();
   if (cfg.mmsOn) poll(); // messages: backup check (live feed also triggers it on chat events)
   if (!cfg.botOn) return;
-  if (cfg.detectMode === 'live') { await liveMode(cfg); work(); } else loop();
+  if (cfg.detectMode === 'live') { await liveMode(cfg); work(); }
+  else if (cfg.detectMode === 'relay') { relayLoop(); work(); }
+  else loop();
 }
 
 chrome.alarms.create('fba-bot', { periodInMinutes: 0.5 });
@@ -722,4 +752,9 @@ chrome.runtime.onStartup.addListener(async () => {
   updateBadge(); heartbeat();
 });
 updateBadge();
-heartbeat();
+(async () => {
+  // 1.20.0: searching moved to the relay. Switch saved settings over once; the choice stays free after that.
+  const { relaySearchSet } = await chrome.storage.sync.get({ relaySearchSet: false });
+  if (!relaySearchSet) await chrome.storage.sync.set({ relaySearchSet: true, detectMode: 'relay' });
+  heartbeat();
+})();

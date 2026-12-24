@@ -1,4 +1,6 @@
-// B2 project filters, shared by bot.js (background), content.js (project page) and popup.js.
+// Project filters. The same file is used by the relay (search.js) and by B2 (bot.js, content.js, popup.js):
+// keep the copies in Relay-* and Freelancer-* identical.
+//   - budget in USD
 //   - allowed client countries (only these get a bid)
 //   - skipped currencies (e.g. INR)
 //   - skip words (title / description / skills)
@@ -125,7 +127,68 @@
     return null;
   }
 
+  // ---------------- budgets in USD ----------------
+  // Freelancer's exchange rate converts the project currency to USD (multiply). Fallback if it is missing.
+  const FALLBACK_TO_USD = {
+    USD: 1, AUD: 0.65, CAD: 0.73, EUR: 1.08, GBP: 1.27, NZD: 0.60, SGD: 0.74,
+    INR: 0.012, PKR: 0.0036, HKD: 0.13, JPY: 0.0067, CHF: 1.12, SEK: 0.095,
+    NOK: 0.092, DKK: 0.145, ZAR: 0.055, MXN: 0.055, BRL: 0.18, PHP: 0.017,
+    MYR: 0.22, THB: 0.028, IDR: 0.000063, AED: 0.27, SAR: 0.27
+  };
+  const num = (v) => { const n = typeof v === 'string' ? parseFloat(v.replace(/[^\d.]/g, '')) : v; return typeof n === 'number' && isFinite(n) && n > 0 ? n : null; };
+
+  function toUsdRate(code, given) {
+    code = String(code || 'USD').toUpperCase();
+    if (code === 'USD') return 1;
+    const r = num(given);
+    const fb = FALLBACK_TO_USD[code];
+    if (r && fb && (r > fb * 2 || r < fb / 2)) {        // looks like the inverse (USD -> local)
+      const inv = 1 / r;
+      return inv < fb * 2 && inv > fb / 2 ? inv : fb;
+    }
+    return r || fb || null;
+  }
+
+  function budgetResult(lo, hi, code, rate) {
+    const fmt = (n) => Math.round(n).toLocaleString('en-US');
+    const usd = (n) => (n != null && rate ? n * rate : null);
+    const top = hi != null ? hi : lo;                  // always judge by the highest amount
+    const text = lo == null && hi == null ? '?' :
+      `${lo != null && hi != null && lo !== hi ? fmt(lo) + '–' + fmt(hi) : fmt(top)} ${code}` +
+      (code !== 'USD' && rate ? ` ≈ $${lo != null && hi != null && lo !== hi ? fmt(usd(lo)) + '–$' + fmt(usd(hi)) : fmt(usd(top))}` : '');
+    return { usdMax: usd(top), text, code };
+  }
+
+  // project data from Freelancer's projects API
+  function apiBudget(p) {
+    const cur = p.currency || {};
+    const code = String(cur.code || 'USD').toUpperCase();
+    const bud = p.budget || {};
+    return budgetResult(num(bud.minimum), num(bud.maximum), code, toUsdRate(code, cur.exchange_rate));
+  }
+
+  // ---------------- one project from Freelancer's API against the settings ----------------
+  // -> {reason} when it is filtered out, or {item}: what the bot needs to bid on it.
+  // Unknown country = allowed here; B2 checks it again on the project page.
+  function checkProject(p, country, cfg) {
+    const hourly = p.type === 'hourly';
+    const jobs = (p.jobs || []).map((j) => (j && typeof j === 'object' ? j.name : j));
+    const word = skipWordHit([p.title, p.preview_description, p.description].concat(jobs).filter(Boolean).join('\n'), cfg.skipWords);
+    if (word) return { reason: `skip word "${word}"` };
+    const b = apiBudget(p);
+    if (currencySkipped(b.code, cfg.skipCurrencies)) return { reason: `${b.code} project` };
+    const per = hourly ? '/h' : '';
+    const min = hourly ? cfg.minHourlyUsd : cfg.minFixedUsd;
+    if (b.usdMax == null || b.usdMax <= min) return { reason: `budget ${b.text}${per} (need over $${min}${per})` };
+    if (countryAllowed(country, cfg.allowCountries) === false) return { reason: `client from ${country} (not an allowed country)` };
+    return { item: {
+      id: p.id, title: p.title, url: 'https://www.freelancer.com/projects/' + (p.seo_url || p.id), hourly,
+      usd: Math.round(b.usdMax), budget: b.text + (hourly ? ' per hour' : ''), country: country || '', posted: p.time_submitted || 0
+    } };
+  }
+
   const api = {
+    num, toUsdRate, budgetResult, apiBudget, checkProject,
     DEFAULT_COUNTRIES, DEFAULT_CURRENCIES, DEFAULT_SKIP_WORDS,
     listEntries, countryAllowed, allowedCountryInText, currencySkipped, skipWordHit, norm
   };

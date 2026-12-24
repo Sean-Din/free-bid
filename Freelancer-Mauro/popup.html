@@ -48,13 +48,15 @@
       <label>Pause per action, min (s)<input id="pauseMin" type="number" step="0.5"></label>
       <label>max (s)<input id="pauseMax" type="number" step="0.5"></label>
     </div>
+    <div class="hint">The relay server applies these budget, country, currency and word filters. Changes are used from the next check.</div>
     <label>Find new projects by</label>
     <select id="detectMode">
-      <option value="live">Freelancer's live feed (instant, no timer)</option>
-      <option value="timer">Checking on a timer</option>
+      <option value="relay">Relay server (Freelancer API)</option>
+      <option value="live">Freelancer's live feed (in this Chrome)</option>
+      <option value="timer">Checking on a timer (in this Chrome)</option>
     </select>
     <label>Search page (your skills)</label><input id="watchUrl" type="text" placeholder="https://www.freelancer.com/search/projects?projectSkills=3,9,…">
-    <div class="hint">Open Freelancer's project search, pick your skills, and paste the address. B2 listens for new projects in those skills (empty skills = the skills on your profile) and keeps this page open in a tab.</div>
+    <div class="hint">Open Freelancer's project search, pick your skills, and paste the address. The bot looks for new projects in those skills (no skills = the skills on your profile). Only the live feed keeps this page open in a tab.</div>
     <div id="timerOpts" class="grid">
       <label>Check every (s)<input id="checkEverySec" type="number" min="3"></label>
     </div>

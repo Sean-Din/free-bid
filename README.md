@@ -115,6 +115,28 @@ Normal **Ctrl+V** still pastes instantly. Set the speed (words per minute, defau
   Messages from usernames containing "recruiter" are ignored. MMS needs the Telegram bot token and chat ID to be set.
 - **Bot log**: what the bot did and any errors over the last hour (older entries are removed automatically). Use **Copy log** to send it for troubleshooting.
 
+## Project search and filters on the relay (B2 1.21.0 and later)
+
+The relay (`Relay-Mauro/`, `Relay-Ricardo/`) searches for new projects with Freelancer's official API and filters them
+by budget, country, currency and skip words. B2 gets only the matching ones, asks the AI for the bid and places it. The live feed described above is now optional:
+*Bot settings → Find new projects by*.
+
+- **API key:** `freelancer-token.txt` next to `server.js`. Never share or commit it. A changed key is picked up without a restart.
+- **Skills:** taken from the *Search page* address in B2 (`projectSkills=…`), or from your profile if it has none.
+- **Filters:** edited in the B2 popup (*Bot settings*), applied by the relay. `filters.js` is the same file in `Relay-*` and `Freelancer-*`: change all copies together.
+- **How often:** every 15 seconds, all the time, also while the bot is stopped (bids are only placed while it is started). It uses the settings
+  B2 sent last (`search-settings.json`); before that, the skills of the API key's account and the default filters. `SEARCH_EVERY_SEC` changes it. Freelancer allows about 1,000
+  project searches per hour per key, shared by both relays and the bid monitor.
+- **Check it:** B2 popup → **Check** shows whether project search is ready.
+
+## Relay dashboard
+
+Open `http://<server>:<port>/` (the first part of the pairing code) and log in. It shows whether the extensions are connected,
+the project search, recent bids and projects, and the pairing code and Telegram token.
+
+The name, password and Telegram token are in `dashboard.json` next to `server.js`. Changes need no restart. Never share or commit that file.
+The connection is plain http, so don't log in from public Wi-Fi.
+
 ## Troubleshooting
 
 - **Chrome reopened by itself after you closed it:** Chrome usually keeps running in the background after its last window closes. B1 and B2 now do nothing while no window is open, and the bot is always **off** after Chrome starts, until you press **Start**.
