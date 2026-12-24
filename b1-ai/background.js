@@ -3,7 +3,7 @@
 importScripts('sites.js');
 
 const { SITES, loadSite, saveSite } = BidSites;
-const B2_ID = 'dnhclafledhggcfaalfkfeaefpnjgkne';
+const B2_ID = 'negfelmmnopdmonjanigajjnpklfnami';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // One worker per site: its own queue and its own connection to the relay.

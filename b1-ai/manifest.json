@@ -1,9 +1,9 @@
 {
   "manifest_version": 3,
   "name": "Bid Assistant B1 (Claude + ChatGPT)",
-  "version": "1.4.1",
+  "version": "1.4.2",
   "description": "Receives Freelancer project details from B2, asks your BID chat on claude.ai or chatgpt.com, and returns the bid proposal.",
-  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAxrv6XmlvaFSUAlxDI3ZR5t7ANmgj72LAzGrRucbVd20tu50e5A1tAwqbtg8N6XjQ7oytrkxEyvcBpRsoTeCV+EtRMgK7/xNvuK5m0Am6Co2VW9kIzrEiPUdN1ReojS7YKOb8JURxWnCWi73QKdsWaKn96THzP7/xG080UqixOPemh9gtW3oWdAwQ3Rggs4IPvkLX1XUTq6EoT0YI5cVTLsTu/TNSND+mV2XjabLeYX6ULkVpTYzcvVS1iZ6X6xvOT+1WnySGC07xRNYLjUImSiSEiRrt/mZHxgViODzpL2c+OHkGRCE00C3118VLcI45bCgO7cGA9wWq5Sez0TqiUQIDAQAB",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAqv71RHjO1Ccui9L6fu/RsX9T2bIXSBoguJzlCuEFhmzSaKkFbg6Njr18bToYErhMSYuJwuekhDE5C7vtHGUDodi8ZbfukWi9vcu4+cQ+4h15C21amAdwH7sGSneiRTgw7feopz6y6agAFeeKtGLbM6k5kJ7Vn3+JzQZox5uPdP/9cW5zs7TgecBfwOncUaJ0trwxNXqmv/fyGypIhRp4/Nf+kZD918E1q6HNMdDY1JsjQVaGrWLraLHzOZ5ZJrBRJHlEOzp0sSIhpIYMshMcuY/9NHZk4wNR2yt256/LRdn0EdngiNn4IsrqhF8VuEcPoEmryWBVkuRmHObBB//OjQIDAQAB",
   "permissions": [
     "alarms",
     "management",
